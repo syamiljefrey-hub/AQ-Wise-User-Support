@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report an issue — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-nav">
+    <div class="nav-left">
+      <a class="nav-brand" href="/reports">AQWise <span style="font-weight:400;color:#64748b;">/ Issue hub</span></a>
+      <a class="nav-tab" href="/reports">My reports</a>
+      <a class="nav-tab active" href="/report">Report an issue</a>
+    </div>
+    <div class="nav-right">
+      <a href="/reports">Help center</a>
+      <span id="user-name">Alex Morgan</span>
+      <a href="#" id="logout-link">Log out</a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.4rem;">OVERVIEW / NEW REPORT</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1rem;">
+      <div>
+        <h1 style="margin:0;font-size:1.55rem;">Report an issue</h1>
+        <p style="margin:0.2rem 0 0;color:#64748b;font-size:0.86rem;">Something not working as expected? Share the details with our team.</p>
+      </div>
+      <span style="font-size:0.75rem;color:#64748b;">* Required fields</span>
+    </div>
+
+    <div class="report-layout">
+      <section class="panel">
+        <div id="alert" class="alert"></div>
+
+        <form id="issue-form">
+          <div class="field">
+            <label for="title">Issue title *</label>
+            <input id="title" type="text" required placeholder="e.g. Air quality chart does not load" />
+          </div>
+
+          <div class="two-col field">
+            <div>
+              <label for="area">Product area *</label>
+              <select id="area" required>
+                <option value="">Select an area</option>
+                <option value="Dashboard">Dashboard</option>
+                <option value="Sensors">Sensors</option>
+                <option value="Notifications">Notifications</option>
+                <option value="Reports">Reports</option>
+              </select>
+            </div>
+            <div>
+              <label for="priority">Priority *</label>
+              <select id="priority" required>
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="description">Description *</label>
+            <textarea id="description" required placeholder="What happened, and what did you expect to happen? Include any error messages if visible."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="steps">Steps to reproduce *</label>
+            <textarea id="steps" required placeholder="1. Go to...&#10;2. Click on...&#10;3. The issue appears when..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Add a screenshot or file</label>
+            <div class="dropzone-box">
+              <div>
+                <strong id="file-label">Drop files here or click to browse</strong><br>
+                <span style="color:#64748b;font-size:0.74rem;">PNG, JPG, or PDF up to 10 MB · Optional</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-auto" onclick="document.getElementById('file-input').click()">Browse files</button>
+              <input id="file-input" type="file" accept=".png,.jpg,.jpeg,.pdf" style="display:none;" />
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.15rem;padding-top:0.85rem;border-top:1px solid #e2e8f0;">
+            <span style="font-size:0.75rem;color:#64748b;">Your report goes directly to the AQWise team.</span>
+            <div style="display:flex;gap:0.6rem;">
+              <a class="btn btn-outline" href="/reports">Cancel</a>
+              <button class="btn btn-emerald btn-auto" type="submit">Submit report</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <aside class="side-stack">
+        <div class="tip-card">
+          <strong style="display:block;margin-bottom:0.5rem;">A good report goes further.</strong>
+          <p style="color:#64748b;margin:0 0 0.65rem;font-size:0.78rem;">A little context helps us fix it right first time.</p>
+          <div style="margin-bottom:0.5rem;"><strong>01 Be specific</strong><br><span style="color:#64748b;font-size:0.76rem;">Say which feature or page is affected.</span></div>
+          <div style="margin-bottom:0.5rem;"><strong>02 Make it reproducible</strong><br><span style="color:#64748b;font-size:0.76rem;">List the steps needed to see it.</span></div>
+          <div><strong>03 Show what you see</strong><br><span style="color:#64748b;font-size:0.76rem;">A screenshot can save a lot of back-and-forth.</span></div>
+        </div>
+
+        <div class="tip-card mint">
+          <strong style="display:block;margin-bottom:0.35rem;">What happens next?</strong>
+          <p style="margin:0;color:#334155;font-size:0.78rem;">We'll review your report and update its status. You can follow every update in <strong>My reports</strong>.</p>
+        </div>
+
+        <div class="tip-card">
+          <strong style="display:block;margin-bottom:0.25rem;">Need advice?</strong>
+          <span style="color:#64748b;font-size:0.76rem;">Visit the help center for product guidance.</span><br>
+          <a href="/reports" style="font-size:0.78rem;">Go to help center →</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem("aqwise_token");
+    const userRaw = localStorage.getItem("aqwise_user");
+    if (!token) window.location.href = "/login";
+    if (userRaw) document.getElementById("user-name").textContent = JSON.parse(userRaw).name;
+
+    document.getElementById("logout-link").addEventListener("click", async (e) => {
+      e.preventDefault();
+      await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+      localStorage.removeItem("aqwise_token");
+      localStorage.removeItem("aqwise_user");
+      window.location.href = "/login";
+    });
+
+    document.getElementById("file-input").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      document.getElementById("file-label").textContent = f ? `Selected: ${f.name}` : "Drop files here or click to browse";
+    });
+
+    document.getElementById("issue-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("alert");
+      alertBox.className = "alert";
+
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: document.getElementById("title").value,
+          area: document.getElementById("area").value,
+          priority: document.getElementById("priority").value,
+          description: document.getElementById("description").value,
+          steps: document.getElementById("steps").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Failed to submit report.";
+        return;
+      }
+      window.location.href = "/reports";
+    });
+  </script>
+</body>
+</html>

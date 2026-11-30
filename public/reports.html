@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My reports — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-nav">
+    <div class="nav-left">
+      <a class="nav-brand" href="/reports">AQWise <span style="font-weight:400;color:#64748b;">/ Issue hub</span></a>
+      <a class="nav-tab active" href="/reports">My reports</a>
+      <a class="nav-tab" href="/report">Report an issue</a>
+    </div>
+    <div class="nav-right">
+      <a href="/reports">Help center</a>
+      <span id="user-name">Alex Morgan</span>
+      <a href="#" id="logout-link">Log out</a>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.4rem;">OVERVIEW / MY REPORTS</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:1rem;flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0;font-size:1.55rem;">My reports</h1>
+        <p style="margin:0.2rem 0 0;color:#64748b;font-size:0.86rem;">Every issue you've reported, and where it stands.</p>
+      </div>
+      <a class="btn btn-emerald btn-auto" href="/report">+ Report an issue</a>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total reports</div>
+        <div class="kpi-num" id="kpi-total">0</div>
+        <small style="color:#64748b;">All time submitted</small>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Open</div>
+        <div class="kpi-num" id="kpi-open">0</div>
+        <small style="color:#64748b;">Awaiting review</small>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">In progress</div>
+        <div class="kpi-num" id="kpi-progress">0</div>
+        <small style="color:#64748b;">Being worked on</small>
+      </div>
+      <div class="kpi-card accent">
+        <div class="kpi-label">Resolved</div>
+        <div class="kpi-num" id="kpi-resolved">0</div>
+        <small style="color:#047857;">Fixes shipped &amp; live</small>
+      </div>
+    </div>
+
+    <section class="panel">
+      <div class="filter-bar">
+        <input id="search-input" type="search" placeholder="Search by ID or report title..." />
+        <select id="status-filter">
+          <option value="">All statuses</option>
+          <option value="Open">Open</option>
+          <option value="In progress">In progress</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <select id="priority-filter">
+          <option value="">All priorities</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+        <button type="button" class="btn btn-outline" id="export-btn">Export CSV</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Report</th>
+              <th>Product area</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Last updated</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="reports-tbody">
+            <tr><td colspan="6">Loading reports...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const token = localStorage.getItem("aqwise_token");
+    const userRaw = localStorage.getItem("aqwise_user");
+    if (userRaw) document.getElementById("user-name").textContent = JSON.parse(userRaw).name;
+
+    const logoutLink = document.getElementById("logout-link");
+    if (token) {
+      logoutLink.textContent = "Log out";
+      logoutLink.addEventListener("click", async (e) => {
+        e.preventDefault();
+        await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+        localStorage.removeItem("aqwise_token");
+        localStorage.removeItem("aqwise_user");
+        window.location.href = "/login";
+      });
+    } else {
+      logoutLink.textContent = "Log in";
+      logoutLink.href = "/login";
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function getParams() {
+      return new URLSearchParams({
+        search: document.getElementById("search-input").value,
+        status: document.getElementById("status-filter").value,
+        priority: document.getElementById("priority-filter").value
+      });
+    }
+
+    async function loadReports() {
+      const res = await fetch(`/api/reports?${getParams().toString()}`);
+      const data = await res.json();
+
+      document.getElementById("kpi-total").textContent = data.summary.total;
+      document.getElementById("kpi-open").textContent = data.summary.open;
+      document.getElementById("kpi-progress").textContent = data.summary.inProgress;
+      document.getElementById("kpi-resolved").textContent = data.summary.resolved;
+
+      const tbody = document.getElementById("reports-tbody");
+      if (!data.reports.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No reports match your filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.reports
+        .map(
+          (r) => `
+          <tr>
+            <td>
+              <strong>${esc(r.title)}</strong><br>
+              <small style="color:#64748b;">${esc(r.id)}</small>
+            </td>
+            <td>${esc(r.area)}</td>
+            <td><span class="pill prio-${esc(r.priority)}">${esc(r.priority)}</span></td>
+            <td>
+              <select style="width:auto;padding:0.25rem 0.45rem;font-size:0.78rem;" onchange="changeStatus('${esc(r.id)}', this.value)">
+                ${["Open", "In progress", "Resolved"]
+                  .map((st) => `<option value="${st}" ${r.status === st ? "selected" : ""}>${st}</option>`)
+                  .join("")}
+              </select>
+            </td>
+            <td style="color:#64748b;">${esc(r.updatedAt)}</td>
+            <td style="text-align:right;"><a href="#" onclick="alert('${esc(r.id + ': ' + r.description)}');return false;">View &gt;</a></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    window.changeStatus = async function (id, status) {
+      if (!token) {
+        alert("Please log in first to update report status.");
+        return;
+      }
+      await fetch(`/api/reports/${encodeURIComponent(id)}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ status })
+      });
+      loadReports();
+    };
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      window.location.href = `/api/reports/export.csv?${getParams().toString()}`;
+    });
+
+    ["search-input", "status-filter", "priority-filter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", loadReports);
+      document.getElementById(id).addEventListener("change", loadReports);
+    });
+
+    loadReports();
+  </script>
+</body>
+</html>
