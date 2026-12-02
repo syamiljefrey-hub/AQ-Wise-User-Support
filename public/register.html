@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create your account — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="split-auth">
+    <aside class="auth-left">
+      <div class="brand-title">AQWise</div>
+      <div class="hero-quote">
+        <h1>Better air starts with a better experience.</h1>
+        <p>Report AQWise product issues, triage high-severity risks first, and track every fix from submission to Done.</p>
+        <div class="resolution-box">
+          <strong>A clearer path to resolution</strong>
+          <span>Report &rarr; Reproduce &rarr; Assign &rarr; Solve &rarr; Inform</span>
+          <div class="mini-steps">
+            <div><strong>1. Report</strong><br><small>Staff log issue &amp; steps</small></div>
+            <div><strong>2. Triage &amp; Fix</strong><br><small>Devs solve high risk first</small></div>
+            <div><strong>3. Inform</strong><br><small>Reporters confirm Done</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-footer-note">Built for AQWise Staff &amp; Developers</div>
+    </aside>
+
+    <main class="auth-right">
+      <div class="top-help">Need help? <a href="/reports">Issue desk</a></div>
+      <div class="auth-form-box">
+        <div style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:0.35rem;">GET STARTED IN SECONDS</div>
+        <h2>Create your account</h2>
+        <p class="auth-subtitle">Choose your role to report bugs or resolve high-severity tasks.</p>
+
+        <div id="alert" class="alert"></div>
+
+        <form id="register-form">
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" type="text" required placeholder="Enter your full name" />
+          </div>
+          <div class="field">
+            <label for="email">Work email</label>
+            <input id="email" type="email" required placeholder="you@aqwise.com" />
+          </div>
+          <div class="field">
+            <label for="role">Role</label>
+            <select id="role" required>
+              <option value="Staff">Staff — Report bugs &amp; confirm fixes</option>
+              <option value="Developer">Developer — Pick tasks by severity &amp; resolve</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" minlength="8" required placeholder="At least 8 characters" />
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <input id="confirmPassword" type="password" minlength="8" required placeholder="Re-enter your password" />
+          </div>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Create account</button>
+        </form>
+
+        <p style="font-size:0.78rem;color:#64748b;margin-top:1rem;text-align:center;">
+          Already have an account? <a href="/login">Log in</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("alert");
+      alertBox.className = "alert";
+
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      if (password !== confirmPassword) {
+        alertBox.className = "alert error";
+        alertBox.textContent = "Passwords do not match.";
+        return;
+      }
+
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("name").value,
+          email: document.getElementById("email").value,
+          role: document.getElementById("role").value,
+          password,
+          confirmPassword
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Could not create account.";
+        return;
+      }
+      localStorage.setItem("aqwise_token", data.token);
+      localStorage.setItem("aqwise_user", JSON.stringify(data.user));
+      window.location.href = "/reports";
+    });
+  </script>
+</body>
+</html>

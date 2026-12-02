@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in to AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="split-auth">
+    <aside class="auth-left">
+      <div class="brand-title">AQWise</div>
+      <div class="hero-quote">
+        <h1>Better air starts with a better experience.</h1>
+        <p>Report AQWise product issues, triage high-severity risks first, and track every fix from submission to Done.</p>
+        <div class="resolution-box">
+          <strong>A clearer path to resolution</strong>
+          <span>Report &rarr; Reproduce &rarr; Assign &rarr; Solve &rarr; Inform</span>
+          <div class="mini-steps">
+            <div><strong>1. Report</strong><br><small>Staff log issue &amp; steps</small></div>
+            <div><strong>2. Triage &amp; Fix</strong><br><small>Devs solve high risk first</small></div>
+            <div><strong>3. Inform</strong><br><small>Reporters confirm Done</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-footer-note">Built for AQWise Staff &amp; Developers</div>
+    </aside>
+
+    <main class="auth-right">
+      <div class="top-help">Need help? <a href="/reports">Issue desk</a></div>
+      <div class="auth-form-box">
+        <div style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:0.35rem;">ISSUE PORTAL</div>
+        <h2>Log in to AQWise</h2>
+        <p class="auth-subtitle">Sign in as Staff to report issues or as a Developer to resolve tickets.</p>
+
+        <div id="alert" class="alert"></div>
+
+        <form id="login-form">
+          <div class="field">
+            <label for="email">Email address</label>
+            <input id="email" type="email" required placeholder="you@aqwise.com" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" required placeholder="Enter your password" />
+          </div>
+          <div class="row-between">
+            <label class="check-inline"><input type="checkbox" id="remember" /> Remember me</label>
+            <a href="/register">Create account</a>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Log in</button>
+        </form>
+
+        <div style="margin-top:1.1rem;padding:0.75rem;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.76rem;color:#475569;">
+          <strong>Demo Accounts (Password: <code>aqwise123</code>)</strong><br>
+          Staff Reporter: <code>maya@aqwise.com</code><br>
+          Developer: <code>alex@aqwise.com</code>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("alert");
+      alertBox.className = "alert";
+
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Sign in failed.";
+        return;
+      }
+      localStorage.setItem("aqwise_token", data.token);
+      localStorage.setItem("aqwise_user", JSON.stringify(data.user));
+      window.location.href = "/reports";
+    });
+  </script>
+</body>
+</html>

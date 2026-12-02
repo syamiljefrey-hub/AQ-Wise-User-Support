@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report an issue — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="workspace-shell">
+    <aside class="side-nav">
+      <div>
+        <div class="brand-block">
+          <div class="brand-title">AQWise</div>
+          <div class="brand-sub">Issue Desk</div>
+        </div>
+        <div class="nav-section-label">Workspace</div>
+        <a href="/reports" class="side-link">Priority queue</a>
+        <a href="/report" class="side-link active">Report an issue</a>
+      </div>
+
+      <div>
+        <div class="side-footer-card">
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Work on what matters.</strong>
+          Critical &rarr; High &rarr; Medium &rarr; Low.
+        </div>
+        <div class="side-user">
+          <div id="sidebar-user" style="font-weight:700;color:#ffffff;">User</div>
+          <div><a href="/login" style="color:#94a3b8;font-size:0.74rem;">Log out / Switch user</a></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="top-bar">
+        <div style="color:#64748b;">Workspace / Report an issue</div>
+        <span class="workspace-pill" id="workspace-pill">Staff workspace</span>
+      </header>
+
+      <main class="content-area">
+        <div class="micro-label" style="color:#047857;">Overview / New Report</div>
+        <h1 style="margin:0 0 0.25rem;font-size:1.7rem;">Report an issue</h1>
+        <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.86rem;">
+          High-severity issues are prioritized first by the AQWise developer team.
+        </p>
+
+        <div class="grid-2-aside">
+          <section class="card">
+            <div id="alert" class="alert"></div>
+
+            <form id="issue-form">
+              <div class="field">
+                <label for="title">Issue title *</label>
+                <input id="title" type="text" required placeholder="e.g. Sensor dashboard fails to load" />
+              </div>
+
+              <div class="two-col field">
+                <div>
+                  <label for="area">Product area *</label>
+                  <select id="area" required>
+                    <option value="">Select an area</option>
+                    <option value="Monitoring dashboard · Production">Monitoring dashboard · Production</option>
+                    <option value="Notifications · Production">Notifications · Production</option>
+                    <option value="Reports · Production">Reports · Production</option>
+                    <option value="Notifications · Staging">Notifications · Staging</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="severity">Severity / Risk level *</label>
+                  <select id="severity" required>
+                    <option value="Critical">Critical — System down / urgent risk</option>
+                    <option value="High">High — Major feature broken</option>
+                    <option value="Medium" selected>Medium — Partial impact</option>
+                    <option value="Low">Low — Minor visual or layout issue</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="description">Description *</label>
+                <textarea id="description" required placeholder="What happened, and how did it affect your team?"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="steps">Steps to reproduce *</label>
+                <textarea id="steps" required placeholder="1. Sign in to AQWise.&#10;2. Open Monitoring -> Sensor dashboard.&#10;3. Select the North treatment site."></textarea>
+              </div>
+
+              <div class="two-col field">
+                <div>
+                  <label for="expected">Expected result</label>
+                  <input id="expected" type="text" placeholder="e.g. Live readings and charts load." />
+                </div>
+                <div>
+                  <label for="actual">Actual result</label>
+                  <input id="actual" type="text" placeholder="e.g. Blank page with a loading spinner." />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="environment">Environment</label>
+                <input id="environment" type="text" value="Chrome 131 · Windows 11 · Production" />
+              </div>
+
+              <div class="field">
+                <label>Add a screenshot or file</label>
+                <div class="dropzone-box">
+                  <div>
+                    <strong id="file-label">Drop files here or click to browse</strong><br>
+                    <span style="color:#64748b;font-size:0.74rem;">PNG, JPG, or PDF up to 10 MB · Optional</span>
+                  </div>
+                  <button type="button" class="btn btn-outline" onclick="document.getElementById('file-input').click()">Browse files</button>
+                  <input id="file-input" type="file" accept=".png,.jpg,.jpeg,.pdf" style="display:none;" />
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1rem;">
+                <a class="btn btn-outline" href="/reports">Cancel</a>
+                <button class="btn btn-primary" type="submit">Submit report</button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="stack">
+            <section class="card">
+              <strong style="display:block;margin-bottom:0.5rem;">A good report goes further.</strong>
+              <div style="margin-bottom:0.5rem;font-size:0.82rem;">
+                <strong>01 Be specific</strong><br>
+                <span style="color:#64748b;font-size:0.76rem;">Name the module or site affected.</span>
+              </div>
+              <div style="margin-bottom:0.5rem;font-size:0.82rem;">
+                <strong>02 Make it reproducible</strong><br>
+                <span style="color:#64748b;font-size:0.76rem;">List exact steps so developers can reproduce fast.</span>
+              </div>
+              <div style="font-size:0.82rem;">
+                <strong>03 Choose accurate severity</strong><br>
+                <span style="color:#64748b;font-size:0.76rem;">Critical &amp; High tickets are handled first.</span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("aqwise_token");
+    const userRaw = localStorage.getItem("aqwise_user");
+    if (!token) window.location.href = "/login";
+    if (userRaw) {
+      const user = JSON.parse(userRaw);
+      document.getElementById("sidebar-user").textContent = user.name;
+      document.getElementById("workspace-pill").textContent =
+        user.role === "Developer" ? "Developer workspace" : "Staff workspace";
+    }
+
+    let chosenAttachment = "";
+    document.getElementById("file-input").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (f) {
+        const kb = Math.max(1, Math.round(f.size / 1024));
+        chosenAttachment = `${f.name} (${kb} KB)`;
+        document.getElementById("file-label").textContent = `Selected: ${chosenAttachment}`;
+      } else {
+        chosenAttachment = "";
+        document.getElementById("file-label").textContent = "Drop files here or click to browse";
+      }
+    });
+
+    document.getElementById("issue-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("alert");
+      alertBox.className = "alert";
+
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: document.getElementById("title").value,
+          area: document.getElementById("area").value,
+          severity: document.getElementById("severity").value,
+          description: document.getElementById("description").value,
+          steps: document.getElementById("steps").value,
+          expected: document.getElementById("expected").value,
+          actual: document.getElementById("actual").value,
+          environment: document.getElementById("environment").value,
+          attachmentName: chosenAttachment
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert error";
+        alertBox.textContent = data.error || "Could not submit report.";
+        return;
+      }
+      window.location.href = `/ticket?id=${encodeURIComponent(data.report.id)}`;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket details — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="workspace-shell">
+    <aside class="side-nav">
+      <div>
+        <div class="brand-block">
+          <div class="brand-title">AQWise</div>
+          <div class="brand-sub">Issue Desk</div>
+        </div>
+        <div class="nav-section-label">Developer Workspace</div>
+        <a href="/reports" class="side-link">Priority queue</a>
+        <a href="/reports" class="side-link active">My tasks</a>
+        <a href="/reports" class="side-link">Resolved tickets</a>
+      </div>
+
+      <div>
+        <div class="side-footer-card">
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Work on what matters.</strong>
+          Critical &rarr; High &rarr; Medium &rarr; Low.<br>
+          Within each level, oldest first.
+        </div>
+        <div class="side-user">
+          <div id="sidebar-user" style="font-weight:700;color:#ffffff;">Alex Morgan</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="top-bar">
+        <div style="color:#64748b;">Workspace / My tasks</div>
+        <span class="workspace-pill">Developer workspace</span>
+      </header>
+
+      <main class="content-area">
+        <!-- DETAIL MODE -->
+        <div id="detail-mode">
+          <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+            <a href="/reports" style="color:#64748b;">&larr; Priority queue / <span id="crumb-id">AQ-1048</span></a>
+          </div>
+          <h1 style="margin:0 0 0.5rem;font-size:1.7rem;" id="t-title">Loading ticket...</h1>
+          <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.2rem;font-size:0.8rem;color:#64748b;">
+            <span class="pill sev-Critical" id="t-sev">Critical</span>
+            <span class="status-pill" id="t-status">In progress</span>
+            <span id="t-reported"></span>
+          </div>
+
+          <div class="grid-2-aside">
+            <div class="stack">
+              <section class="card">
+                <h2 style="margin:0 0 0.45rem;font-size:1.05rem;">Issue details</h2>
+                <p style="margin:0 0 1rem;font-size:0.86rem;color:#334155;" id="t-desc"></p>
+
+                <div class="micro-label">Steps to reproduce</div>
+                <div style="white-space:pre-line;font-size:0.84rem;margin-bottom:1rem;" id="t-steps"></div>
+
+                <div class="detail-meta-grid">
+                  <div>
+                    <div class="micro-label">Expected</div>
+                    <div id="t-expected"></div>
+                  </div>
+                  <div>
+                    <div class="micro-label">Actual</div>
+                    <div id="t-actual"></div>
+                  </div>
+                </div>
+
+                <div class="detail-meta-grid">
+                  <div>
+                    <div class="micro-label">Environment</div>
+                    <div id="t-env"></div>
+                  </div>
+                  <div>
+                    <div class="micro-label">Attachment</div>
+                    <div id="t-attachment" style="color:#047857;"></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card">
+                <h2 style="margin:0 0 0.75rem;font-size:1.05rem;">Conversation &amp; activity</h2>
+                <div id="t-activities" style="margin-bottom:0.9rem;font-size:0.82rem;"></div>
+                <form id="update-form" style="display:flex;gap:0.6rem;">
+                  <input id="update-input" type="text" placeholder="Write an update to Maya..." />
+                  <button class="btn btn-primary" type="submit" style="white-space:nowrap;">Send update</button>
+                </form>
+              </section>
+            </div>
+
+            <aside class="stack">
+              <section class="card">
+                <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Manage ticket</h2>
+                <div class="field">
+                  <label>Assignee</label>
+                  <input id="t-assignee" type="text" readonly />
+                </div>
+                <div class="field">
+                  <label>Status</label>
+                  <input id="t-status-input" type="text" readonly />
+                </div>
+                <button class="btn btn-primary" style="width:100%;" type="button" id="open-resolve-btn">
+                  Resolve ticket &rarr;
+                </button>
+                <div style="font-size:0.75rem;color:#64748b;margin-top:0.5rem;">
+                  Add a resolution before marking this as done.
+                </div>
+              </section>
+
+              <section class="card" style="background:#fffbeb;border-color:#fde68a;">
+                <strong style="display:block;color:#b45309;margin-bottom:0.4rem;font-size:0.88rem;">Why Critical?</strong>
+                <p style="margin:0 0 0.55rem;font-size:0.8rem;color:#78350f;">
+                  Core monitoring is blocked for the reporting team, with no available workaround.
+                </p>
+                <p style="margin:0;font-size:0.8rem;color:#78350f;">
+                  Prioritize this before High, Medium or Low issues.
+                </p>
+              </section>
+
+              <div style="font-size:0.75rem;color:#64748b;">
+                Reporter receives an in-app update when you post a note or resolve the ticket.
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- RESOLVE TICKET MODE -->
+        <div id="resolve-mode" style="display:none;">
+          <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+            <a href="#" id="back-to-detail-link" style="color:#64748b;">&larr; <span id="res-crumb-id">AQ-1048</span> / Resolution</a>
+          </div>
+          <h1 style="margin:0 0 0.25rem;font-size:1.7rem;">Resolve ticket</h1>
+          <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.86rem;">
+            Describe the fix, verify the result, and let the reporter know.
+          </p>
+
+          <div class="grid-2-aside">
+            <section class="card">
+              <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;flex-wrap:wrap;">
+                <strong id="res-header-title" style="font-size:1rem;"></strong>
+                <span class="pill sev-Critical" id="res-sev"></span>
+                <span class="status-pill">In progress &rarr; Resolved</span>
+              </div>
+
+              <form id="resolve-form">
+                <div class="field">
+                  <label for="res-summary">Resolution summary *</label>
+                  <textarea id="res-summary" required placeholder="Fixed the loading failure by correcting how the app handles empty responses."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="res-verified">How was the fix verified? *</label>
+                  <textarea id="res-verified" required placeholder="Reproduced the original issue and verified readings/charts load cleanly."></textarea>
+                </div>
+
+                <div class="field">
+                  <label for="res-version">Release / version</label>
+                  <input id="res-version" type="text" value="AQWise web · v2.8.1 · Production" />
+                </div>
+
+                <div class="field">
+                  <label for="res-instructions">Instructions for the reporter *</label>
+                  <textarea id="res-instructions" required placeholder="1. Refresh AQWise.&#10;2. Open Monitoring -> Sensor dashboard.&#10;3. Select the North treatment site."></textarea>
+                </div>
+
+                <div class="checklist-strip">
+                  <span>&#10003; Fix deployed</span>
+                  <span>&#10003; Reproduction tested</span>
+                  <span>&#10003; Reporter update included</span>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:0.7rem;">
+                  <button type="button" class="btn btn-outline" id="cancel-resolve-btn">Back to ticket</button>
+                  <button type="submit" class="btn btn-primary">Mark as done &amp; notify</button>
+                </div>
+              </form>
+            </section>
+
+            <aside class="stack">
+              <section class="card">
+                <div class="micro-label" style="color:#047857;">Reporter Notification</div>
+                <h2 style="margin:0 0 0.65rem;font-size:1.1rem;">Your issue has been fixed.</h2>
+                <p style="margin:0 0 0.65rem;font-size:0.82rem;color:#334155;">Hi <span id="notif-reporter">Maya</span>,</p>
+                <p style="margin:0 0 0.65rem;font-size:0.82rem;color:#334155;">
+                  <strong id="notif-dev">Alex</strong> has resolved <strong id="notif-id">AQ-1048</strong>:
+                  <span id="notif-title"></span>. The fix is available in <span id="notif-ver">v2.8.1</span>.
+                </p>
+                <p style="margin:0 0 0.75rem;font-size:0.82rem;color:#334155;">
+                  Refresh AQWise and try again. You can review the resolution or reopen the ticket if the issue continues.
+                </p>
+                <a href="#" id="preview-resolved-link" style="font-size:0.82rem;font-weight:600;">View ticket &rarr;</a>
+              </section>
+
+              <section class="card">
+                <h3 style="margin:0 0 0.6rem;font-size:0.95rem;">When you mark this as done</h3>
+                <div style="font-size:0.8rem;color:#475569;display:flex;flex-direction:column;gap:0.45rem;">
+                  <div><strong style="color:#047857;">01</strong> Ticket status changes to Resolved.</div>
+                  <div><strong style="color:#047857;">02</strong> Reporter receives an in-app update.</div>
+                  <div><strong style="color:#047857;">03</strong> Resolution details stay on the ticket.</div>
+                  <div><strong style="color:#047857;">04</strong> Reporter can confirm the fix or reopen it.</div>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("aqwise_token");
+    const params = new URLSearchParams(window.location.search);
+    const ticketId = params.get("id") || "AQ-1048";
+    let currentTicket = null;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    async function loadTicket() {
+      const res = await fetch(`/api/reports/${encodeURIComponent(ticketId)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Ticket not found.");
+        return;
+      }
+      currentTicket = data.report;
+
+      document.getElementById("crumb-id").textContent = currentTicket.id;
+      document.getElementById("res-crumb-id").textContent = currentTicket.id;
+      document.getElementById("t-title").textContent = currentTicket.title;
+      document.getElementById("t-sev").textContent = currentTicket.severity;
+      document.getElementById("t-sev").className = `pill sev-${currentTicket.severity}`;
+      document.getElementById("t-status").textContent = currentTicket.status;
+      document.getElementById("t-reported").textContent =
+        `Reported by ${currentTicket.reportedBy} · ${currentTicket.updatedAt}`;
+      document.getElementById("t-desc").textContent = currentTicket.description;
+      document.getElementById("t-steps").textContent = currentTicket.steps;
+      document.getElementById("t-expected").textContent = currentTicket.expected;
+      document.getElementById("t-actual").textContent = currentTicket.actual;
+      document.getElementById("t-env").textContent = currentTicket.environment;
+      document.getElementById("t-attachment").textContent =
+        currentTicket.attachmentName || "No attachment";
+
+      document.getElementById("t-assignee").value =
+        `${currentTicket.assignedTo || "Unassigned"} (you)`;
+      document.getElementById("t-status-input").value = currentTicket.status;
+
+      const acts = currentTicket.activities || [];
+      document.getElementById("t-activities").innerHTML = acts.length
+        ? acts
+            .map(
+              (a) => `
+              <div style="margin-bottom:0.65rem;">
+                <div style="color:#64748b;font-size:0.74rem;">${esc(a.time)} &middot; <strong>${esc(a.author)}</strong></div>
+                <div>${esc(a.text)}</div>
+              </div>
+            `
+            )
+            .join("")
+        : '<div style="color:#64748b;">No updates posted yet.</div>';
+
+      document.getElementById("res-header-title").textContent =
+        `${currentTicket.id} · ${currentTicket.title}`;
+      document.getElementById("res-sev").textContent = currentTicket.severity;
+      document.getElementById("notif-reporter").textContent =
+        currentTicket.reportedBy.split(" ")[0];
+      document.getElementById("notif-dev").textContent =
+        (currentTicket.assignedTo || "Alex Morgan").split(" ")[0];
+      document.getElementById("notif-id").textContent = currentTicket.id;
+      document.getElementById("notif-title").textContent = currentTicket.title;
+      document.getElementById("notif-ver").textContent = currentTicket.releaseVersion;
+      document.getElementById("preview-resolved-link").href =
+        `/resolved-ticket?id=${encodeURIComponent(currentTicket.id)}`;
+    }
+
+    document.getElementById("update-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("update-input").value.trim();
+      if (!msg) return;
+      const res = await fetch(`/api/reports/${encodeURIComponent(ticketId)}/updates`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ message: msg })
+      });
+      if (res.ok) {
+        document.getElementById("update-input").value = "";
+        loadTicket();
+      } else {
+        const err = await res.json();
+        alert(err.error || "Could not send update.");
+      }
+    });
+
+    function toggleResolve(show) {
+      document.getElementById("detail-mode").style.display = show ? "none" : "block";
+      document.getElementById("resolve-mode").style.display = show ? "block" : "none";
+    }
+
+    document.getElementById("open-resolve-btn").addEventListener("click", () => toggleResolve(true));
+    document.getElementById("cancel-resolve-btn").addEventListener("click", () => toggleResolve(false));
+    document.getElementById("back-to-detail-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      toggleResolve(false);
+    });
+
+    document.getElementById("resolve-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(`/api/reports/${encodeURIComponent(ticketId)}/resolve`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          resolutionSummary: document.getElementById("res-summary").value,
+          howVerified: document.getElementById("res-verified").value,
+          releaseVersion: document.getElementById("res-version").value,
+          fixInstructions: document.getElementById("res-instructions").value
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error || "Could not mark ticket as done.");
+        return;
+      }
+
+      window.location.href = `/resolved-ticket?id=${encodeURIComponent(ticketId)}`;
+    });
+
+    loadTicket();
+  </script>
+</body>
+</html>
