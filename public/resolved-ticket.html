@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolved ticket — AQWise</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="workspace-shell">
+    <aside class="side-nav">
+      <div>
+        <div class="brand-block">
+          <div class="brand-title">AQWise</div>
+          <div class="brand-sub">Issue Desk</div>
+        </div>
+        <div class="nav-section-label">Workspace</div>
+        <a href="/reports" class="side-link active">My tickets</a>
+        <a href="/report" class="side-link">Report an issue</a>
+      </div>
+
+      <div>
+        <div class="side-footer-card">
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Your feedback matters.</strong>
+          Review the fix and let us know if the issue still happens.
+        </div>
+        <div class="side-user">
+          <div id="r-sidebar-user" style="font-weight:700;color:#ffffff;">Maya Chen</div>
+          <div style="font-size:0.72rem;color:#94a3b8;">Staff &middot; <a href="/login" style="color:#94a3b8;">Sign out</a></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <main class="content-area">
+        <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+          <a href="/reports" style="color:#64748b;">&larr; My tickets / <span id="r-crumb-id">AQ-1031</span></a>
+        </div>
+
+        <h1 style="margin:0 0 0.5rem;font-size:1.7rem;" id="r-title">Loading ticket...</h1>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.15rem;font-size:0.8rem;color:#64748b;">
+          <span class="status-pill resolved" id="r-status-pill">Resolved &middot; Done</span>
+          <span class="pill sev-Critical" id="r-sev">Critical</span>
+          <span id="r-resolved-meta"></span>
+        </div>
+
+        <div class="success-banner">
+          <strong>Your report made AQWise better.</strong>
+          <span style="font-size:0.84rem;color:#065f46;">
+            The fix is live. Review the details below and check that everything works as expected.
+          </span>
+        </div>
+
+        <div class="grid-2-aside">
+          <div class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.5rem;font-size:1.05rem;">What changed</h2>
+              <p style="margin:0 0 1rem;font-size:0.86rem;color:#334155;" id="r-summary"></p>
+
+              <div class="micro-label">How to check the fix</div>
+              <div style="white-space:pre-line;font-size:0.84rem;color:#334155;" id="r-instructions"></div>
+
+              <div class="version-chip" id="r-version-chip">Available in v2.8.1 &middot; Production</div>
+            </section>
+
+            <section class="card">
+              <h2 style="margin:0 0 0.25rem;font-size:1.05rem;">Is everything working now?</h2>
+              <p style="margin:0 0 1rem;font-size:0.82rem;color:#64748b;" id="r-confirm-msg">
+                Confirm the fix, or reopen this ticket with details if the problem continues.
+              </p>
+
+              <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline" id="reopen-btn">Reopen ticket</button>
+                <button type="button" class="btn btn-primary" id="confirm-btn">Confirm fix</button>
+              </div>
+              <div style="font-size:0.74rem;color:#64748b;margin-top:0.65rem;">
+                Reopening keeps your original report and notifies the developer.
+              </div>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Ticket timeline</h2>
+              <div id="r-timeline"></div>
+            </section>
+
+            <section class="card">
+              <h2 style="margin:0 0 0.45rem;font-size:1.05rem;">Your original report</h2>
+              <div style="font-size:0.78rem;color:#64748b;margin-bottom:0.65rem;" id="r-orig-meta"></div>
+              <p style="margin:0 0 0.75rem;font-size:0.82rem;color:#334155;" id="r-orig-desc"></p>
+              <a href="/reports" style="font-size:0.8rem;font-weight:600;">View all reports &rarr;</a>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const ticketId = params.get("id") || "AQ-1031";
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    async function loadResolved() {
+      const res = await fetch(`/api/reports/${encodeURIComponent(ticketId)}`);
+      const data = await res.json();
+      if (!res.ok) return;
+      const r = data.report;
+
+      document.getElementById("r-sidebar-user").textContent = r.reportedBy;
+      document.getElementById("r-crumb-id").textContent = r.id;
+      document.getElementById("r-title").textContent = r.title;
+      document.getElementById("r-status-pill").textContent =
+        r.status === "Resolved" ? "Resolved · Done" : r.status;
+      document.getElementById("r-sev").textContent = r.severity;
+      document.getElementById("r-sev").className = `pill sev-${r.severity}`;
+      document.getElementById("r-resolved-meta").textContent =
+        `Resolved by ${r.assignedTo || "Alex Morgan"} · ${r.updatedAt}`;
+
+      document.getElementById("r-summary").textContent =
+        r.resolutionSummary || "Issue resolved by engineering.";
+      document.getElementById("r-instructions").textContent =
+        r.fixInstructions || "1. Refresh AQWise.\n2. Verify the issue no longer occurs.";
+      document.getElementById("r-version-chip").textContent =
+        `Available in ${r.releaseVersion || "v2.8.1 · Production"}`;
+
+      document.getElementById("r-orig-meta").textContent =
+        `${r.area} · Reported by ${r.reportedBy}`;
+      document.getElementById("r-orig-desc").textContent = r.description;
+
+      if (r.confirmedByReporter) {
+        document.getElementById("r-confirm-msg").textContent =
+          "You have confirmed this fix. Thank you for helping improve AQWise.";
+      }
+
+      document.getElementById("r-timeline").innerHTML = (r.timeline || [])
+        .map(
+          (item) => `
+          <div class="timeline-item">
+            <span class="timeline-time">${esc(item.time)}</span>
+            <strong>${esc(item.title)}</strong><br>
+            <span style="color:#64748b;">${esc(item.detail)}</span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("confirm-btn").addEventListener("click", async () => {
+      await fetch(`/api/reports/${encodeURIComponent(ticketId)}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm" })
+      });
+      loadResolved();
+    });
+
+    document.getElementById("reopen-btn").addEventListener("click", async () => {
+      const reason =
+        prompt("What still happens? (Optional details for the developer)") ||
+        "Reopened after testing the fix.";
+      await fetch(`/api/reports/${encodeURIComponent(ticketId)}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reopen", reason })
+      });
+      window.location.href = `/ticket?id=${encodeURIComponent(ticketId)}`;
+    });
+
+    loadResolved();
+  </script>
+</body>
+</html>

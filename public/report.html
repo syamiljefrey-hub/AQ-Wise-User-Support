@@ -3,165 +3,394 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Report an issue — AQWise</title>
+  <title>Report an Issue — AQWise Staff Portal</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="app-nav">
-    <div class="nav-left">
-      <a class="nav-brand" href="/reports">AQWise <span style="font-weight:400;color:#64748b;">/ Issue hub</span></a>
-      <a class="nav-tab" href="/reports">My reports</a>
-      <a class="nav-tab active" href="/report">Report an issue</a>
-    </div>
-    <div class="nav-right">
-      <a href="/reports">Help center</a>
-      <span id="user-name">Alex Morgan</span>
-      <a href="#" id="logout-link">Log out</a>
-    </div>
-  </header>
-
-  <main class="main-wrap">
-    <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.4rem;">OVERVIEW / NEW REPORT</div>
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1rem;">
+  <div class="workspace-shell">
+    <aside class="side-nav" style="background:#0f293a;">
       <div>
-        <h1 style="margin:0;font-size:1.55rem;">Report an issue</h1>
-        <p style="margin:0.2rem 0 0;color:#64748b;font-size:0.86rem;">Something not working as expected? Share the details with our team.</p>
+        <div class="brand-block">
+          <div class="brand-title">AQWise</div>
+          <div class="brand-sub">Staff Portal</div>
+        </div>
+        <div class="nav-section-label">Staff Workspace</div>
+        <a class="side-link" href="/staff/reports">My reported issues</a>
+        <a class="side-link" href="/staff/resolved">Resolved fixes</a>
+        <a class="side-link active" href="/report.html">+ Report an issue</a>
       </div>
-      <span style="font-size:0.75rem;color:#64748b;">* Required fields</span>
-    </div>
 
-    <div class="report-layout">
-      <section class="panel">
-        <div id="alert" class="alert"></div>
-
-        <form id="issue-form">
-          <div class="field">
-            <label for="title">Issue title *</label>
-            <input id="title" type="text" required placeholder="e.g. Air quality chart does not load" />
+      <div>
+        <div class="side-footer-card">
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Spot an issue?</strong>
+          Submit clear reproduction steps so developers can triage and fix it fast.
+        </div>
+        <div class="side-user">
+          <div id="sidebar-user-name" style="font-weight:700;color:#ffffff;">Guest</div>
+          <div style="font-size:0.72rem;color:#94a3b8;margin-top:0.2rem;">
+            <span id="sidebar-user-role">Not signed in</span> &middot; <a href="/login" style="color:#cbd5e1;">Login / Switch</a>
           </div>
+        </div>
+      </div>
+    </aside>
 
-          <div class="two-col field">
-            <div>
-              <label for="area">Product area *</label>
-              <select id="area" required>
-                <option value="">Select an area</option>
-                <option value="Dashboard">Dashboard</option>
-                <option value="Sensors">Sensors</option>
-                <option value="Notifications">Notifications</option>
-                <option value="Reports">Reports</option>
-              </select>
-            </div>
-            <div>
-              <label for="priority">Priority *</label>
-              <select id="priority" required>
-                <option value="Low">Low</option>
-                <option value="Medium" selected>Medium</option>
-                <option value="High">High</option>
-              </select>
-            </div>
-          </div>
+    <div class="workspace-main">
+      <header class="top-bar">
+        <div style="color:#64748b;">Staff Workspace / Report an issue (<code>/report.html</code>)</div>
+        <span class="workspace-pill" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">Staff workspace</span>
+      </header>
 
-          <div class="field">
-            <label for="description">Description *</label>
-            <textarea id="description" required placeholder="What happened, and what did you expect to happen? Include any error messages if visible."></textarea>
-          </div>
+      <main class="content-area">
+        <div id="toast-box" class="toast"></div>
 
-          <div class="field">
-            <label for="steps">Steps to reproduce *</label>
-            <textarea id="steps" required placeholder="1. Go to...&#10;2. Click on...&#10;3. The issue appears when..."></textarea>
-          </div>
+        <div class="micro-label" style="color:#1d4ed8;">Staff Workspace / New Bug Report</div>
+        <h1 style="margin:0 0 0.25rem;font-size:1.7rem;">Report an issue</h1>
+        <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.86rem;">
+          Your report is added to the live session and ranked into the Developer Priority Queue by severity.
+        </p>
 
-          <div class="field">
-            <label>Add a screenshot or file</label>
-            <div class="dropzone-box">
-              <div>
-                <strong id="file-label">Drop files here or click to browse</strong><br>
-                <span style="color:#64748b;font-size:0.74rem;">PNG, JPG, or PDF up to 10 MB · Optional</span>
+        <div class="grid-2-aside">
+          <section class="card">
+            <form id="report-form">
+              <div class="field">
+                <label for="r-title">Issue title *</label>
+                <input id="r-title" type="text" required placeholder="e.g. Sensor dashboard fails to load" />
               </div>
-              <button type="button" class="btn btn-outline btn-auto" onclick="document.getElementById('file-input').click()">Browse files</button>
-              <input id="file-input" type="file" accept=".png,.jpg,.jpeg,.pdf" style="display:none;" />
-            </div>
-          </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.15rem;padding-top:0.85rem;border-top:1px solid #e2e8f0;">
-            <span style="font-size:0.75rem;color:#64748b;">Your report goes directly to the AQWise team.</span>
-            <div style="display:flex;gap:0.6rem;">
-              <a class="btn btn-outline" href="/reports">Cancel</a>
-              <button class="btn btn-emerald btn-auto" type="submit">Submit report</button>
-            </div>
-          </div>
-        </form>
-      </section>
+              <div class="two-col field">
+                <div>
+                  <div class="field-label-row">
+                    <label for="r-area">Product area *</label>
+                    <a id="open-area-modal-btn" style="font-size:0.74rem;">Manage list</a>
+                  </div>
+                  <select id="r-area" required></select>
+                </div>
+                <div>
+                  <label for="r-sev">Severity *</label>
+                  <select id="r-sev" required>
+                    <option value="Critical">Critical</option>
+                    <option value="High">High</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Low">Low</option>
+                  </select>
+                </div>
+              </div>
 
-      <aside class="side-stack">
-        <div class="tip-card">
-          <strong style="display:block;margin-bottom:0.5rem;">A good report goes further.</strong>
-          <p style="color:#64748b;margin:0 0 0.65rem;font-size:0.78rem;">A little context helps us fix it right first time.</p>
-          <div style="margin-bottom:0.5rem;"><strong>01 Be specific</strong><br><span style="color:#64748b;font-size:0.76rem;">Say which feature or page is affected.</span></div>
-          <div style="margin-bottom:0.5rem;"><strong>02 Make it reproducible</strong><br><span style="color:#64748b;font-size:0.76rem;">List the steps needed to see it.</span></div>
-          <div><strong>03 Show what you see</strong><br><span style="color:#64748b;font-size:0.76rem;">A screenshot can save a lot of back-and-forth.</span></div>
+              <div class="field">
+                <label for="r-desc">Description *</label>
+                <textarea id="r-desc" required placeholder="Describe what happened and how it affects your task..."></textarea>
+              </div>
+
+              <div class="field">
+                <label for="r-steps">Steps to reproduce *</label>
+                <textarea id="r-steps" required placeholder="1. Sign in to AQWise.&#10;2. Open Monitoring -> Sensor dashboard.&#10;3. Select a site."></textarea>
+              </div>
+
+              <div class="two-col field">
+                <div>
+                  <label for="r-exp">Expected behavior</label>
+                  <input id="r-exp" type="text" value="Live readings and charts load." />
+                </div>
+                <div>
+                  <label for="r-act">Actual behavior</label>
+                  <input id="r-act" type="text" value="Blank page or error." />
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row">
+                  <label for="r-env">Environment (auto-detected)</label>
+                  <a id="redetect-env-btn" style="font-size:0.74rem;">Re-detect device</a>
+                </div>
+                <input id="r-env" type="text" />
+              </div>
+
+              <div class="field">
+                <label>Attachment</label>
+                <div class="dropzone-box">
+                  <span id="r-file-label">No file selected (optional)</span>
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" id="r-preview-btn" style="display:none;">Preview popup</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="r-browse-btn">Browse files</button>
+                  </div>
+                  <input id="r-file-input" type="file" accept="image/*,.pdf,.log,.txt,.csv" style="display:none;" />
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:0.65rem;">
+                <button type="button" class="btn btn-outline" id="r-cancel-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit report</button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="stack">
+            <section class="card">
+              <strong style="display:block;margin-bottom:0.5rem;">A good report goes further.</strong>
+              <p style="font-size:0.82rem;color:#475569;margin:0 0 0.65rem;">
+                1. Developers see your ticket ranked by severity in their Priority Queue.
+              </p>
+              <p style="font-size:0.82rem;color:#475569;margin:0;">
+                2. Attached images can be viewed in a <strong>popup</strong> or <strong>new tab</strong> on the ticket page.
+              </p>
+            </section>
+          </aside>
         </div>
-
-        <div class="tip-card mint">
-          <strong style="display:block;margin-bottom:0.35rem;">What happens next?</strong>
-          <p style="margin:0;color:#334155;font-size:0.78rem;">We'll review your report and update its status. You can follow every update in <strong>My reports</strong>.</p>
-        </div>
-
-        <div class="tip-card">
-          <strong style="display:block;margin-bottom:0.25rem;">Need advice?</strong>
-          <span style="color:#64748b;font-size:0.76rem;">Visit the help center for product guidance.</span><br>
-          <a href="/reports" style="font-size:0.78rem;">Go to help center →</a>
-        </div>
-      </aside>
+      </main>
     </div>
-  </main>
+  </div>
+
+  <!-- Manage Product Areas Modal -->
+  <div id="area-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong>Add or Adjust Product Areas</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="close-area-modal-btn">Close</button>
+      </div>
+
+      <form id="add-area-form" style="display:flex;gap:0.55rem;margin-bottom:1rem;">
+        <input id="new-area-input" type="text" required placeholder="e.g. Sensor calibration · Production" />
+        <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ Add area</button>
+      </form>
+
+      <div id="area-list-container"></div>
+    </div>
+  </div>
+
+  <!-- Image Preview Popup Modal -->
+  <div id="img-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="img-modal-title">Attachment Preview</strong>
+        <div style="display:flex;gap:0.5rem;">
+          <a id="img-modal-newtab" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Open in new tab</a>
+          <button type="button" class="btn btn-outline btn-sm" id="close-img-modal-btn">Close</button>
+        </div>
+      </div>
+      <img id="img-modal-preview" class="modal-img" alt="Attachment preview" />
+    </div>
+  </div>
 
   <script>
-    const token = localStorage.getItem("aqwise_token");
-    const userRaw = localStorage.getItem("aqwise_user");
-    if (!token) window.location.href = "/login";
-    if (userRaw) document.getElementById("user-name").textContent = JSON.parse(userRaw).name;
+    const token = localStorage.getItem("aqwise_token") || "";
+    const user = JSON.parse(localStorage.getItem("aqwise_user") || "null");
 
-    document.getElementById("logout-link").addEventListener("click", async (e) => {
-      e.preventDefault();
-      await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      localStorage.removeItem("aqwise_token");
-      localStorage.removeItem("aqwise_user");
-      window.location.href = "/login";
+    let attachmentName = "";
+    let attachmentDataUrl = "";
+    let attachmentMime = "";
+    let currentAreas = [];
+
+    const toastEl = document.getElementById("toast-box");
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.className = isError ? "toast show error" : "toast show";
+    }
+
+    function detectDeviceEnvironment() {
+      const ua = navigator.userAgent || "";
+      let browser = "Browser";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
+      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = "Chrome";
+      else if (/Firefox\//i.test(ua)) browser = "Firefox";
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+
+      let os = "Device";
+      if (/Windows NT 10\.0/i.test(ua)) os = "Windows 10/11";
+      else if (/Windows/i.test(ua)) os = "Windows";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      const envTag = /staging/i.test(window.location.hostname) ? "Staging" : "Production";
+      return `${browser} · ${os} · ${envTag}`;
+    }
+
+    document.getElementById("r-env").value = detectDeviceEnvironment();
+    document.getElementById("redetect-env-btn").addEventListener("click", () => {
+      document.getElementById("r-env").value = detectDeviceEnvironment();
+      showToast("Re-detected your device and browser environment.");
     });
 
-    document.getElementById("file-input").addEventListener("change", (e) => {
-      const f = e.target.files[0];
-      document.getElementById("file-label").textContent = f ? `Selected: ${f.name}` : "Drop files here or click to browse";
-    });
+    if (user) {
+      document.getElementById("sidebar-user-name").textContent = user.name;
+      document.getElementById("sidebar-user-role").textContent = user.role;
+    }
 
-    document.getElementById("issue-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const alertBox = document.getElementById("alert");
-      alertBox.className = "alert";
+    if (!token || !user) {
+      showToast("Tip: Log in first on /login (e.g. Maya Chen) so your report is tied to your Staff account.", true);
+    }
 
-      const res = await fetch("/api/reports", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          title: document.getElementById("title").value,
-          area: document.getElementById("area").value,
-          priority: document.getElementById("priority").value,
-          description: document.getElementById("description").value,
-          steps: document.getElementById("steps").value
-        })
-      });
+    async function loadAreas(selectedValue = "") {
+      const res = await fetch("/api/areas");
       const data = await res.json();
-      if (!res.ok) {
-        alertBox.className = "alert error";
-        alertBox.textContent = data.error || "Failed to submit report.";
+      currentAreas = data.areas || [];
+      const selectEl = document.getElementById("r-area");
+      selectEl.innerHTML =
+        `<option value="">Select an area</option>` +
+        currentAreas
+          .map(
+            (a) =>
+              `<option value="${a.name.replaceAll('"', "&quot;")}" ${a.name === selectedValue ? "selected" : ""}>${a.name}</option>`
+          )
+          .join("");
+      renderAreaModalList();
+    }
+
+    function renderAreaModalList() {
+      const container = document.getElementById("area-list-container");
+      if (!currentAreas.length) {
+        container.innerHTML = `<div style="color:#64748b;font-size:0.82rem;">No product areas configured yet.</div>`;
         return;
       }
-      window.location.href = "/reports";
+      container.innerHTML = currentAreas
+        .map(
+          (a) => `
+          <div class="area-row">
+            <input type="text" data-area-edit="${a.id}" value="${a.name.replaceAll('"', "&quot;")}" style="flex:1;" />
+            <button type="button" class="btn btn-outline btn-sm" data-area-save="${a.id}">Save</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" data-area-del="${a.id}">Delete</button>
+          </div>
+        `
+        )
+        .join("");
+
+      container.querySelectorAll("[data-area-save]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-area-save");
+          const input = container.querySelector(`[data-area-edit="${id}"]`);
+          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: input.value })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            await loadAreas(input.value);
+            showToast("Updated product area.");
+          } else {
+            showToast(data.error || "Failed to update area.", true);
+          }
+        });
+      });
+
+      container.querySelectorAll("[data-area-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-area-del");
+          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, {
+            method: "DELETE"
+          });
+          if (res.ok) {
+            await loadAreas();
+            showToast("Removed product area.");
+          }
+        });
+      });
+    }
+
+    document.getElementById("open-area-modal-btn").addEventListener("click", () => {
+      document.getElementById("area-modal").classList.add("open");
     });
+    document.getElementById("close-area-modal-btn").addEventListener("click", () => {
+      document.getElementById("area-modal").classList.remove("open");
+    });
+
+    document.getElementById("add-area-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("new-area-input");
+      const res = await fetch("/api/areas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: input.value })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const addedName = input.value.trim();
+        input.value = "";
+        await loadAreas(addedName);
+        showToast("Added new product area.");
+      } else {
+        showToast(data.error || "Failed to add area.", true);
+      }
+    });
+
+    document.getElementById("r-browse-btn").addEventListener("click", () => {
+      document.getElementById("r-file-input").click();
+    });
+
+    document.getElementById("r-file-input").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      attachmentName = f.name;
+      attachmentMime = f.type || "";
+      document.getElementById("r-file-label").textContent = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachmentDataUrl = reader.result;
+        if (attachmentMime.startsWith("image/")) {
+          document.getElementById("r-preview-btn").style.display = "inline-flex";
+        } else {
+          document.getElementById("r-preview-btn").style.display = "none";
+        }
+      };
+      reader.readAsDataURL(f);
+    });
+
+    document.getElementById("r-preview-btn").addEventListener("click", () => {
+      if (!attachmentDataUrl) return;
+      document.getElementById("img-modal-title").textContent = attachmentName;
+      document.getElementById("img-modal-preview").src = attachmentDataUrl;
+      document.getElementById("img-modal-newtab").href = attachmentDataUrl;
+      document.getElementById("img-modal").classList.add("open");
+    });
+
+    document.getElementById("close-img-modal-btn").addEventListener("click", () => {
+      document.getElementById("img-modal").classList.remove("open");
+    });
+
+    document.getElementById("r-cancel-btn").addEventListener("click", () => {
+      window.location.href = "/staff/reports";
+    });
+
+    document.getElementById("report-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!token) {
+        showToast("Please log in first at /login before submitting a report.", true);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/tickets", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            title: document.getElementById("r-title").value,
+            area: document.getElementById("r-area").value,
+            severity: document.getElementById("r-sev").value,
+            description: document.getElementById("r-desc").value,
+            steps: document.getElementById("r-steps").value,
+            expected: document.getElementById("r-exp").value,
+            actual: document.getElementById("r-act").value,
+            environment: document.getElementById("r-env").value,
+            attachmentName,
+            attachmentDataUrl,
+            attachmentMime
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to submit report.");
+        window.location.href = `/staff/ticket?id=${encodeURIComponent(data.ticket.id)}`;
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    loadAreas();
   </script>
 </body>
 </html>

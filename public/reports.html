@@ -3,112 +3,174 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My reports — AQWise</title>
+  <title>Priority queue — AQWise</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="app-nav">
-    <div class="nav-left">
-      <a class="nav-brand" href="/reports">AQWise <span style="font-weight:400;color:#64748b;">/ Issue hub</span></a>
-      <a class="nav-tab active" href="/reports">My reports</a>
-      <a class="nav-tab" href="/report">Report an issue</a>
-    </div>
-    <div class="nav-right">
-      <a href="/reports">Help center</a>
-      <span id="user-name">Alex Morgan</span>
-      <a href="#" id="logout-link">Log out</a>
-    </div>
-  </header>
-
-  <main class="main-wrap">
-    <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.4rem;">OVERVIEW / MY REPORTS</div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;gap:1rem;flex-wrap:wrap;">
+  <div class="workspace-shell">
+    <aside class="side-nav">
       <div>
-        <h1 style="margin:0;font-size:1.55rem;">My reports</h1>
-        <p style="margin:0.2rem 0 0;color:#64748b;font-size:0.86rem;">Every issue you've reported, and where it stands.</p>
+        <div class="brand-block">
+          <div class="brand-title">AQWise</div>
+          <div class="brand-sub">Issue Desk</div>
+        </div>
+        <div class="nav-section-label">Developer Workspace</div>
+        <a href="#" class="side-link active" id="nav-queue">Priority queue</a>
+        <a href="#" class="side-link" id="nav-mytasks">My tasks</a>
+        <a href="#" class="side-link" id="nav-resolved">Resolved tickets</a>
+        <a href="/report" class="side-link">Report an issue</a>
       </div>
-      <a class="btn btn-emerald btn-auto" href="/report">+ Report an issue</a>
+
+      <div>
+        <div class="side-footer-card">
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Work on what matters.</strong>
+          Critical &rarr; High &rarr; Medium &rarr; Low.<br>
+          Within each level, oldest first.
+        </div>
+        <div class="side-user">
+          <div id="sidebar-user" style="font-weight:700;color:#ffffff;">Alex Morgan</div>
+          <div style="margin-top:0.2rem;"><a href="/login" id="auth-action" style="color:#94a3b8;">Switch role / Log out</a></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="top-bar">
+        <div style="color:#64748b;" id="top-breadcrumb">Workspace / Priority queue</div>
+        <span class="workspace-pill" id="workspace-mode">Developer workspace</span>
+      </header>
+
+      <main class="content-area">
+        <div class="micro-label" style="color:#047857;">Triage &amp; Delivery</div>
+        <h1 style="margin:0 0 0.25rem;font-size:1.75rem;">Priority queue</h1>
+        <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.88rem;">
+          Pick the highest-risk issue first. Claim a ticket to make it yours.
+        </p>
+
+        <div class="kpi-row">
+          <div class="kpi-box">
+            <div class="kpi-title">Open tickets</div>
+            <div class="kpi-value" id="kpi-open">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Critical / act first</div>
+            <div class="kpi-value danger" id="kpi-critical">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Assigned to me</div>
+            <div class="kpi-value" id="kpi-mine">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">Resolved this week</div>
+            <div class="kpi-value" id="kpi-resolved">0</div>
+          </div>
+        </div>
+
+        <div class="rule-banner">
+          <strong>Highest risk first</strong>
+          <span>Critical &rarr; High &rarr; Medium &rarr; Low. Oldest unassigned tickets appear first within each severity.</span>
+        </div>
+
+        <section class="card">
+          <div class="queue-toolbar">
+            <div style="font-weight:700;font-size:0.95rem;" id="list-label">Open queue</div>
+            <div class="filter-group">
+              <input id="search-input" type="search" placeholder="Search tickets" style="width:190px;" />
+              <select id="severity-filter" style="width:150px;">
+                <option value="">Severity: all</option>
+                <option value="Critical">Severity: Critical</option>
+                <option value="High">Severity: High</option>
+                <option value="Medium">Severity: Medium</option>
+                <option value="Low">Severity: Low</option>
+              </select>
+              <select id="assignee-filter" style="width:155px;">
+                <option value="all">Assignee: all</option>
+                <option value="unassigned">Unassigned only</option>
+                <option value="Alex Morgan">Alex Morgan</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket / Issue</th>
+                  <th>Severity</th>
+                  <th>Assignee</th>
+                  <th>Age</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="queue-tbody">
+                <tr><td colspan="5">Loading priority queue...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
-
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Total reports</div>
-        <div class="kpi-num" id="kpi-total">0</div>
-        <small style="color:#64748b;">All time submitted</small>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Open</div>
-        <div class="kpi-num" id="kpi-open">0</div>
-        <small style="color:#64748b;">Awaiting review</small>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">In progress</div>
-        <div class="kpi-num" id="kpi-progress">0</div>
-        <small style="color:#64748b;">Being worked on</small>
-      </div>
-      <div class="kpi-card accent">
-        <div class="kpi-label">Resolved</div>
-        <div class="kpi-num" id="kpi-resolved">0</div>
-        <small style="color:#047857;">Fixes shipped &amp; live</small>
-      </div>
-    </div>
-
-    <section class="panel">
-      <div class="filter-bar">
-        <input id="search-input" type="search" placeholder="Search by ID or report title..." />
-        <select id="status-filter">
-          <option value="">All statuses</option>
-          <option value="Open">Open</option>
-          <option value="In progress">In progress</option>
-          <option value="Resolved">Resolved</option>
-        </select>
-        <select id="priority-filter">
-          <option value="">All priorities</option>
-          <option value="High">High</option>
-          <option value="Medium">Medium</option>
-          <option value="Low">Low</option>
-        </select>
-        <button type="button" class="btn btn-outline" id="export-btn">Export CSV</button>
-      </div>
-
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Report</th>
-              <th>Product area</th>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>Last updated</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="reports-tbody">
-            <tr><td colspan="6">Loading reports...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+  </div>
 
   <script>
     const token = localStorage.getItem("aqwise_token");
     const userRaw = localStorage.getItem("aqwise_user");
-    if (userRaw) document.getElementById("user-name").textContent = JSON.parse(userRaw).name;
+    const user = userRaw ? JSON.parse(userRaw) : { name: "Alex Morgan", role: "Developer" };
 
-    const logoutLink = document.getElementById("logout-link");
-    if (token) {
-      logoutLink.textContent = "Log out";
-      logoutLink.addEventListener("click", async (e) => {
-        e.preventDefault();
-        await fetch("/api/auth/logout", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-        localStorage.removeItem("aqwise_token");
-        localStorage.removeItem("aqwise_user");
-        window.location.href = "/login";
-      });
-    } else {
-      logoutLink.textContent = "Log in";
-      logoutLink.href = "/login";
+    let currentView = "queue";
+
+    document.getElementById("sidebar-user").textContent = user.name;
+    document.getElementById("workspace-mode").textContent =
+      user.role === "Developer" ? "Developer workspace" : "Staff workspace";
+
+    document.getElementById("auth-action").addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+      localStorage.removeItem("aqwise_token");
+      localStorage.removeItem("aqwise_user");
+      window.location.href = "/login";
+    });
+
+    function setActiveNav(view, labelText, breadcrumbText) {
+      currentView = view;
+      ["nav-queue", "nav-mytasks", "nav-resolved"].forEach((id) =>
+        document.getElementById(id).classList.remove("active")
+      );
+      if (view === "queue") document.getElementById("nav-queue").classList.add("active");
+      if (view === "mytasks") document.getElementById("nav-mytasks").classList.add("active");
+      if (view === "resolved") document.getElementById("nav-resolved").classList.add("active");
+
+      document.getElementById("list-label").textContent = labelText;
+      document.getElementById("top-breadcrumb").textContent = breadcrumbText;
+      loadQueue();
+    }
+
+    document.getElementById("nav-queue").addEventListener("click", (e) => {
+      e.preventDefault();
+      document.getElementById("assignee-filter").value = "all";
+      setActiveNav("queue", "Open queue", "Workspace / Priority queue");
+    });
+
+    document.getElementById("nav-mytasks").addEventListener("click", (e) => {
+      e.preventDefault();
+      document.getElementById("assignee-filter").value = user.name;
+      setActiveNav("mytasks", "My assigned tasks", "Workspace / My tasks");
+    });
+
+    document.getElementById("nav-resolved").addEventListener("click", (e) => {
+      e.preventDefault();
+      setActiveNav("resolved", "Resolved tickets", "Workspace / Resolved tickets");
+    });
+
+    function formatAge(h) {
+      if (h < 1) return "Just now";
+      if (h < 24) return `${Math.round(h)}h`;
+      return `${Math.round(h / 24)}d`;
     }
 
     function esc(s) {
@@ -118,80 +180,93 @@
         .replaceAll(">", "&gt;");
     }
 
-    function getParams() {
-      return new URLSearchParams({
+    async function loadQueue() {
+      const params = new URLSearchParams({
+        view: currentView,
         search: document.getElementById("search-input").value,
-        status: document.getElementById("status-filter").value,
-        priority: document.getElementById("priority-filter").value
+        severity: document.getElementById("severity-filter").value,
+        assignee: document.getElementById("assignee-filter").value
       });
-    }
 
-    async function loadReports() {
-      const res = await fetch(`/api/reports?${getParams().toString()}`);
+      const res = await fetch(`/api/reports?${params.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
       const data = await res.json();
 
-      document.getElementById("kpi-total").textContent = data.summary.total;
-      document.getElementById("kpi-open").textContent = data.summary.open;
-      document.getElementById("kpi-progress").textContent = data.summary.inProgress;
-      document.getElementById("kpi-resolved").textContent = data.summary.resolved;
+      document.getElementById("kpi-open").textContent = data.summary.openTickets;
+      document.getElementById("kpi-critical").textContent = data.summary.criticalActFirst;
+      document.getElementById("kpi-mine").textContent = data.summary.assignedToMe;
+      document.getElementById("kpi-resolved").textContent = data.summary.resolvedThisWeek;
 
-      const tbody = document.getElementById("reports-tbody");
-      if (!data.reports.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No reports match your filter.</td></tr>';
+      const tbody = document.getElementById("queue-tbody");
+      const list = data.reports || [];
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:#64748b;">No tickets in this view.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = data.reports
-        .map(
-          (r) => `
-          <tr>
-            <td>
-              <strong>${esc(r.title)}</strong><br>
-              <small style="color:#64748b;">${esc(r.id)}</small>
-            </td>
-            <td>${esc(r.area)}</td>
-            <td><span class="pill prio-${esc(r.priority)}">${esc(r.priority)}</span></td>
-            <td>
-              <select style="width:auto;padding:0.25rem 0.45rem;font-size:0.78rem;" onchange="changeStatus('${esc(r.id)}', this.value)">
-                ${["Open", "In progress", "Resolved"]
-                  .map((st) => `<option value="${st}" ${r.status === st ? "selected" : ""}>${st}</option>`)
-                  .join("")}
-              </select>
-            </td>
-            <td style="color:#64748b;">${esc(r.updatedAt)}</td>
-            <td style="text-align:right;"><a href="#" onclick="alert('${esc(r.id + ': ' + r.description)}');return false;">View &gt;</a></td>
-          </tr>
-        `
-        )
+      tbody.innerHTML = list
+        .map((r, idx) => {
+          const isTop = idx === 0 && r.severity === "Critical" && r.status !== "Resolved";
+          const targetUrl =
+            r.status === "Resolved"
+              ? `/resolved-ticket?id=${encodeURIComponent(r.id)}`
+              : `/ticket?id=${encodeURIComponent(r.id)}`;
+
+          const actionBtn =
+            r.status === "Resolved"
+              ? `<a href="${targetUrl}" style="color:#047857;font-weight:600;">View resolution &rarr;</a>`
+              : !r.assignedTo
+              ? `<button class="btn ${isTop ? "btn-primary" : ""}" style="${
+                  isTop ? "" : "background:none;color:#047857;padding:0.25rem 0.4rem;"
+                }" onclick="claimAndOpen('${esc(r.id)}')">${
+                  isTop ? "Claim &amp; start" : "Claim &amp; start &rarr;"
+                }</button>`
+              : `<a href="${targetUrl}" style="color:#047857;font-weight:600;">View ticket &rarr;</a>`;
+
+          return `
+            <tr class="${isTop ? "top-priority-row" : ""}">
+              <td>
+                <a class="ticket-link" href="${targetUrl}">${esc(r.id)}</a>
+                <span>${esc(r.title)}</span>
+              </td>
+              <td><span class="pill sev-${esc(r.severity)}">${esc(r.severity)}</span></td>
+              <td style="color:${r.assignedTo ? "#0f172a" : "#64748b"};">${
+                esc(r.assignedTo || "Unassigned")
+              }</td>
+              <td style="color:#64748b;">${formatAge(r.ageHours)}</td>
+              <td style="text-align:right;white-space:nowrap;">${actionBtn}</td>
+            </tr>
+          `;
+        })
         .join("");
     }
 
-    window.changeStatus = async function (id, status) {
+    window.claimAndOpen = async function (id) {
       if (!token) {
-        alert("Please log in first to update report status.");
+        alert("Please log in as a Developer first to claim tickets.");
+        window.location.href = "/login";
         return;
       }
-      await fetch(`/api/reports/${encodeURIComponent(id)}/status`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ status })
+      const res = await fetch(`/api/reports/${encodeURIComponent(id)}/claim`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` }
       });
-      loadReports();
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.error || "Unable to claim ticket.");
+        return;
+      }
+      window.location.href = `/ticket?id=${encodeURIComponent(id)}`;
     };
 
-    document.getElementById("export-btn").addEventListener("click", () => {
-      window.location.href = `/api/reports/export.csv?${getParams().toString()}`;
+    ["search-input", "severity-filter", "assignee-filter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", loadQueue);
+      document.getElementById(id).addEventListener("change", loadQueue);
     });
 
-    ["search-input", "status-filter", "priority-filter"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", loadReports);
-      document.getElementById(id).addEventListener("change", loadReports);
-    });
-
-    loadReports();
+    loadQueue();
   </script>
 </body>
 </html>

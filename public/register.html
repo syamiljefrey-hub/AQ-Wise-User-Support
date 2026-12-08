@@ -9,29 +9,29 @@
 <body>
   <div class="split-auth">
     <aside class="auth-left">
-      <div class="logo-pill">AQWise</div>
+      <div class="brand-title">AQWise</div>
       <div class="hero-quote">
         <h1>Better air starts with a better experience.</h1>
-        <p>Help us make AQWise more reliable. Report an issue, follow its progress, and keep moving forward.</p>
+        <p>Report AQWise product issues, triage high-severity risks first, and track every fix from submission to Done.</p>
         <div class="resolution-box">
           <strong>A clearer path to resolution</strong>
-          <span>Every report, one place.</span>
+          <span>Report &rarr; Reproduce &rarr; Assign &rarr; Solve &rarr; Inform</span>
           <div class="mini-steps">
-            <div><strong>Report the issue</strong><br><small>Tell us what is wrong</small></div>
-            <div><strong>Stay in the loop</strong><br><small>Follow updates from our team</small></div>
-            <div><strong>Get back on track</strong><br><small>We keep your work moving</small></div>
+            <div><strong>1. Report</strong><br><small>Staff log issue &amp; steps</small></div>
+            <div><strong>2. Triage &amp; Fix</strong><br><small>Devs solve high risk first</small></div>
+            <div><strong>3. Inform</strong><br><small>Reporters confirm Done</small></div>
           </div>
         </div>
       </div>
-      <div class="auth-footer-note">Built for AQWise teams · Issue tracker</div>
+      <div class="auth-footer-note">Built for AQWise Staff &amp; Developers</div>
     </aside>
 
     <main class="auth-right">
-      <div class="top-help">Need help? <a href="/reports">Contact support</a></div>
+      <div class="top-help">Need help? <a href="/reports">Issue desk</a></div>
       <div class="auth-form-box">
         <div style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:0.35rem;">GET STARTED IN SECONDS</div>
         <h2>Create your account</h2>
-        <p class="auth-subtitle">One account to report, track, and resolve issues.</p>
+        <p class="auth-subtitle">Choose your role to report bugs or resolve high-severity tasks.</p>
 
         <div id="alert" class="alert"></div>
 
@@ -42,26 +42,27 @@
           </div>
           <div class="field">
             <label for="email">Work email</label>
-            <input id="email" type="email" required placeholder="you@company.com" />
+            <input id="email" type="email" required placeholder="you@aqwise.com" />
+          </div>
+          <div class="field">
+            <label for="role">Role</label>
+            <select id="role" required>
+              <option value="Staff">Staff — Report bugs &amp; confirm fixes</option>
+              <option value="Developer">Developer — Pick tasks by severity &amp; resolve</option>
+            </select>
           </div>
           <div class="field">
             <label for="password">Password</label>
-            <input id="password" type="password" minlength="8" required placeholder="Create a password" />
-            <small style="color:#64748b;font-size:0.72rem;">Use at least 8 characters, including a number.</small>
+            <input id="password" type="password" minlength="8" required placeholder="At least 8 characters" />
           </div>
           <div class="field">
             <label for="confirmPassword">Confirm password</label>
             <input id="confirmPassword" type="password" minlength="8" required placeholder="Re-enter your password" />
           </div>
-          <div class="row-between">
-            <label class="check-inline">
-              <input type="checkbox" id="terms" required /> I agree to the Terms of Use and Privacy Policy.
-            </label>
-          </div>
-          <button class="btn btn-emerald" type="submit">Create account</button>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Create account</button>
         </form>
 
-        <p style="font-size:0.78rem;color:#64748b;margin-top:1.1rem;text-align:center;">
+        <p style="font-size:0.78rem;color:#64748b;margin-top:1rem;text-align:center;">
           Already have an account? <a href="/login">Log in</a>
         </p>
       </div>
@@ -88,6 +89,7 @@
         body: JSON.stringify({
           name: document.getElementById("name").value,
           email: document.getElementById("email").value,
+          role: document.getElementById("role").value,
           password,
           confirmPassword
         })

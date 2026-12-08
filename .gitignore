@@ -1,1 +1,6 @@
 node_modules/
+aqwise.db
+aqwise.db-wal
+aqwise.db-shm
+public/uploads/*
+!public/uploads/.gitkeep

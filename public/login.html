@@ -9,36 +9,36 @@
 <body>
   <div class="split-auth">
     <aside class="auth-left">
-      <div class="logo-pill">AQWise</div>
+      <div class="brand-title">AQWise</div>
       <div class="hero-quote">
         <h1>Better air starts with a better experience.</h1>
-        <p>Help us make AQWise more reliable. Report an issue, follow its progress, and keep moving forward.</p>
+        <p>Report AQWise product issues, triage high-severity risks first, and track every fix from submission to Done.</p>
         <div class="resolution-box">
           <strong>A clearer path to resolution</strong>
-          <span>Every report, one place.</span>
+          <span>Report &rarr; Reproduce &rarr; Assign &rarr; Solve &rarr; Inform</span>
           <div class="mini-steps">
-            <div><strong>Report the issue</strong><br><small>Tell us what is wrong</small></div>
-            <div><strong>Stay in the loop</strong><br><small>Follow updates from our team</small></div>
-            <div><strong>Get back on track</strong><br><small>We keep your work moving</small></div>
+            <div><strong>1. Report</strong><br><small>Staff log issue &amp; steps</small></div>
+            <div><strong>2. Triage &amp; Fix</strong><br><small>Devs solve high risk first</small></div>
+            <div><strong>3. Inform</strong><br><small>Reporters confirm Done</small></div>
           </div>
         </div>
       </div>
-      <div class="auth-footer-note">Built for AQWise teams · Issue tracker</div>
+      <div class="auth-footer-note">Built for AQWise Staff &amp; Developers</div>
     </aside>
 
     <main class="auth-right">
-      <div class="top-help">Need help? <a href="/reports">Contact support</a></div>
+      <div class="top-help">Need help? <a href="/reports">Issue desk</a></div>
       <div class="auth-form-box">
         <div style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:0.35rem;">ISSUE PORTAL</div>
         <h2>Log in to AQWise</h2>
-        <p class="auth-subtitle">Track your reports and help us improve the product.</p>
+        <p class="auth-subtitle">Sign in as Staff to report issues or as a Developer to resolve tickets.</p>
 
         <div id="alert" class="alert"></div>
 
         <form id="login-form">
           <div class="field">
             <label for="email">Email address</label>
-            <input id="email" type="email" required placeholder="you@company.com" />
+            <input id="email" type="email" required placeholder="you@aqwise.com" />
           </div>
           <div class="field">
             <label for="password">Password</label>
@@ -46,17 +46,16 @@
           </div>
           <div class="row-between">
             <label class="check-inline"><input type="checkbox" id="remember" /> Remember me</label>
-            <a href="/register">Forgot password?</a>
+            <a href="/register">Create account</a>
           </div>
-          <button class="btn btn-emerald" type="submit">Log in</button>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Log in</button>
         </form>
 
-        <p style="font-size:0.78rem;color:#64748b;margin-top:1.1rem;text-align:center;">
-          New to AQWise? <a href="/register">Create an account</a>
-        </p>
-        <p style="font-size:0.72rem;color:#94a3b8;margin-top:0.5rem;text-align:center;">
-          Demo: <code>alex@aqwise.com</code> / <code>aqwise123</code>
-        </p>
+        <div style="margin-top:1.1rem;padding:0.75rem;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.76rem;color:#475569;">
+          <strong>Demo Accounts (Password: <code>aqwise123</code>)</strong><br>
+          Staff Reporter: <code>maya@aqwise.com</code><br>
+          Developer: <code>alex@aqwise.com</code>
+        </div>
       </div>
     </main>
   </div>

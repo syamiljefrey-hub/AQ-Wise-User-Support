@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQWise Issue Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Image Attachment Popup Modal (with Download & Open in New Tab) -->
+  <div id="attachment-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong id="attachment-modal-title">Attachment Preview</strong>
+        <div style="display:flex;gap:0.5rem;">
+          <a id="attachment-modal-download" class="btn btn-outline btn-sm" download>Download</a>
+          <a id="attachment-modal-tab" class="btn btn-outline btn-sm" target="_blank" rel="noopener">Open in new tab</a>
+          <button type="button" class="btn btn-outline btn-sm" id="close-attachment-modal">Close</button>
+        </div>
+      </div>
+      <div id="attachment-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Manage Products Modal -->
+  <div id="products-manage-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong>Add or Adjust Products</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="close-products-manage-modal">Close</button>
+      </div>
+      <form id="spa-add-product-form" style="display:flex;gap:0.55rem;margin-bottom:1rem;">
+        <input id="spa-new-product-input" type="text" required placeholder="e.g. Production, Staging, Mobile App" />
+        <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ Add product</button>
+      </form>
+      <div id="spa-products-list"></div>
+    </div>
+  </div>
+
+  <!-- Manage Areas Modal -->
+  <div id="areas-manage-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <strong>Add or Adjust Areas</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="close-areas-manage-modal">Close</button>
+      </div>
+      <form id="spa-add-area-form" style="display:flex;gap:0.55rem;margin-bottom:1rem;">
+        <input id="spa-new-area-input" type="text" required placeholder="e.g. Monitoring dashboard, Notifications, Reports" />
+        <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ Add area</button>
+      </form>
+      <div id="spa-areas-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      token: localStorage.getItem("aqwise_token") || "",
+      user: JSON.parse(localStorage.getItem("aqwise_user") || "null"),
+      products: [],
+      areas: [],
+      view: "queue",
+      search: "",
+      severity: "",
+      assignee: "all",
+      resolveMode: false,
+      reopenBoxOpen: false,
+      banner: ""
+    };
+
+    function isDev() {
+      return state.user && state.user.role === "Developer";
+    }
+
+    function defaultRouteForUser() {
+      return isDev() ? "/dev/queue" : "/staff/reports";
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function formatAge(h) {
+      if (h < 1) return "Just now";
+      if (h < 24) return `${Math.round(h)}h`;
+      return `${Math.round(h / 24)}d`;
+    }
+
+    function detectDeviceEnvironment(selectedProduct = "") {
+      const ua = navigator.userAgent || "";
+      let browser = "Browser";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = "Opera";
+      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) browser = "Chrome";
+      else if (/Firefox\//i.test(ua)) browser = "Firefox";
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = "Safari";
+
+      let os = "Device";
+      if (/Windows NT 10\.0/i.test(ua)) os = "Windows 10/11";
+      else if (/Windows/i.test(ua)) os = "Windows";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      const envTag =
+        selectedProduct ||
+        (/staging/i.test(window.location.hostname) ? "Staging" : "Production");
+      return `${browser} · ${os} · ${envTag}`;
+    }
+
+    function isImageAttachment(t) {
+      if (t.attachmentMime && String(t.attachmentMime).startsWith("image/")) return true;
+      return /\.(png|jpe?g|gif|webp|bmp|svg)(\s*\(|$)/i.test(t.attachmentName || "") ||
+        /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(t.attachmentUrl || "");
+    }
+
+    function renderAttachmentBlock(t) {
+      if (!t.attachmentName && !t.attachmentUrl) {
+        return `<div style="color:#64748b;">None</div>`;
+      }
+      const label = esc(t.attachmentName || "Attachment");
+      const cleanFileName = esc((t.attachmentName || "attachment.png").replace(/\s*\(\d+\s*KB\)$/i, ""));
+      if (t.attachmentUrl && isImageAttachment(t)) {
+        return `
+          <div>
+            <div style="color:#047857;font-weight:600;margin-bottom:0.35rem;">${label}</div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-open-popup="${esc(t.attachmentUrl)}" data-popup-title="${cleanFileName}">View popup</button>
+              <a class="btn btn-outline btn-sm" href="${esc(t.attachmentUrl)}" target="_blank" rel="noopener">Open in new tab &nearr;</a>
+              <a class="btn btn-outline btn-sm" href="${esc(t.attachmentUrl)}" download="${cleanFileName}">Download</a>
+            </div>
+          </div>
+        `;
+      }
+      if (t.attachmentUrl) {
+        return `
+          <div>
+            <div style="color:#047857;font-weight:600;">${label}</div>
+            <a href="${esc(t.attachmentUrl)}" target="_blank" rel="noopener" style="font-size:0.78rem;">Open file in new tab &nearr;</a>
+          </div>
+        `;
+      }
+      return `<div style="color:#047857;">${label}</div>`;
+    }
+
+    window.openAttachmentPopup = function (url, title) {
+      const cleanName = (title || "attachment.png").replace(/\s*\(\d+\s*KB\)$/i, "");
+      document.getElementById("attachment-modal-title").textContent = cleanName;
+      document.getElementById("attachment-modal-tab").href = url;
+      const dlLink = document.getElementById("attachment-modal-download");
+      dlLink.href = url;
+      dlLink.setAttribute("download", cleanName);
+      document.getElementById("attachment-modal-body").innerHTML = `
+        <img src="${esc(url)}" alt="${esc(cleanName)}" class="modal-img" />
+      `;
+      document.getElementById("attachment-modal").classList.add("open");
+    };
+
+    document.getElementById("close-attachment-modal").addEventListener("click", () => {
+      document.getElementById("attachment-modal").classList.remove("open");
+    });
+
+    async function refreshCatalog() {
+      const res = await fetch("/api/catalog");
+      const data = await res.json();
+      state.products = data.products || [];
+      state.areas = data.areas || [];
+      renderSpaProductsList();
+      renderSpaAreasList();
+    }
+
+    function renderSpaProductsList() {
+      const box = document.getElementById("spa-products-list");
+      if (!box) return;
+      box.innerHTML = (state.products || [])
+        .map(
+          (p) => `
+          <div class="area-row">
+            <input type="text" data-spa-prod-val="${esc(p.id)}" value="${esc(p.name)}" style="flex:1;" />
+            <button type="button" class="btn btn-outline btn-sm" data-spa-prod-save="${esc(p.id)}">Save</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" data-spa-prod-del="${esc(p.id)}">Delete</button>
+          </div>
+        `
+        )
+        .join("");
+
+      box.querySelectorAll("[data-spa-prod-save]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-spa-prod-save");
+          const val = box.querySelector(`[data-spa-prod-val="${id}"]`).value;
+          const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: val })
+          });
+          if (res.ok) {
+            await refreshCatalog();
+            syncCatalogDropdowns(val, "");
+            setBanner("Product list updated.");
+          }
+        });
+      });
+
+      box.querySelectorAll("[data-spa-prod-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-spa-prod-del");
+          const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+          if (res.ok) {
+            await refreshCatalog();
+            syncCatalogDropdowns("", "");
+            setBanner("Product removed.");
+          }
+        });
+      });
+    }
+
+    function renderSpaAreasList() {
+      const box = document.getElementById("spa-areas-list");
+      if (!box) return;
+      box.innerHTML = (state.areas || [])
+        .map(
+          (a) => `
+          <div class="area-row">
+            <input type="text" data-spa-area-val="${esc(a.id)}" value="${esc(a.name)}" style="flex:1;" />
+            <button type="button" class="btn btn-outline btn-sm" data-spa-area-save="${esc(a.id)}">Save</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" data-spa-area-del="${esc(a.id)}">Delete</button>
+          </div>
+        `
+        )
+        .join("");
+
+      box.querySelectorAll("[data-spa-area-save]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-spa-area-save");
+          const val = box.querySelector(`[data-spa-area-val="${id}"]`).value;
+          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: val })
+          });
+          if (res.ok) {
+            await refreshCatalog();
+            syncCatalogDropdowns("", val);
+            setBanner("Area list updated.");
+          }
+        });
+      });
+
+      box.querySelectorAll("[data-spa-area-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-spa-area-del");
+          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, { method: "DELETE" });
+          if (res.ok) {
+            await refreshCatalog();
+            syncCatalogDropdowns("", "");
+            setBanner("Area removed.");
+          }
+        });
+      });
+    }
+
+    function syncCatalogDropdowns(selectedProd = "", selectedArea = "") {
+      const prodSel = document.getElementById("r-product");
+      if (prodSel) {
+        const curProd = selectedProd || prodSel.value || (state.products[0]?.name || "");
+        prodSel.innerHTML =
+          `<option value="">Select product</option>` +
+          state.products
+            .map(
+              (p) =>
+                `<option value="${esc(p.name)}" ${p.name === curProd ? "selected" : ""}>${esc(p.name)}</option>`
+            )
+            .join("");
+        const envInput = document.getElementById("r-env");
+        if (envInput) envInput.value = detectDeviceEnvironment(prodSel.value);
+      }
+
+      const areaSel = document.getElementById("r-area");
+      if (areaSel) {
+        const curArea = selectedArea || areaSel.value;
+        areaSel.innerHTML =
+          `<option value="">Select an area</option>` +
+          state.areas
+            .map(
+              (a) =>
+                `<option value="${esc(a.name)}" ${a.name === curArea ? "selected" : ""}>${esc(a.name)}</option>`
+            )
+            .join("");
+      }
+    }
+
+    document.getElementById("close-products-manage-modal").addEventListener("click", () => {
+      document.getElementById("products-manage-modal").classList.remove("open");
+    });
+
+    document.getElementById("spa-add-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("spa-new-product-input");
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: input.value })
+      });
+      if (res.ok) {
+        const added = input.value.trim();
+        input.value = "";
+        await refreshCatalog();
+        syncCatalogDropdowns(added, "");
+        setBanner("Product added.");
+      }
+    });
+
+    document.getElementById("close-areas-manage-modal").addEventListener("click", () => {
+      document.getElementById("areas-manage-modal").classList.remove("open");
+    });
+
+    document.getElementById("spa-add-area-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("spa-new-area-input");
+      const res = await fetch("/api/areas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: input.value })
+      });
+      if (res.ok) {
+        const added = input.value.trim();
+        input.value = "";
+        await refreshCatalog();
+        syncCatalogDropdowns("", added);
+        setBanner("Area added.");
+      }
+    });
+
+    function navigate(url) {
+      window.history.pushState({}, "", url);
+      render();
+    }
+
+    window.addEventListener("popstate", () => {
+      state.resolveMode = false;
+      state.reopenBoxOpen = false;
+      render();
+    });
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      if (options.body && !(options.body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function setBanner(msg, isError = false) {
+      state.banner = msg;
+      const el = document.getElementById("global-toast");
+      if (el && msg) {
+        el.textContent = msg;
+        el.className = isError ? "toast show error" : "toast show";
+      }
+    }
+
+    function bindPopupButtons() {
+      document.querySelectorAll("[data-open-popup]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          window.openAttachmentPopup(
+            btn.getAttribute("data-open-popup"),
+            btn.getAttribute("data-popup-title")
+          );
+        });
+      });
+    }
+
+    function renderAuth(mode) {
+      const isRegister = mode === "register";
+      document.getElementById("app").innerHTML = `
+        <div class="split-auth">
+          <aside class="auth-left">
+            <div class="brand-title">AQWise</div>
+            <div class="hero-quote">
+              <h1>Better air starts with a better experience.</h1>
+              <p>Separate workspaces for Staff reporters and Developer engineers—from bug submission to verified resolution.</p>
+              <div class="resolution-box">
+                <strong>Two tailored workspaces</strong>
+                <span>Staff Portal &amp; Developer Triage Desk</span>
+                <div class="mini-steps">
+                  <div><strong>Staff</strong><br><small>Report bugs &amp; verify fixes</small></div>
+                  <div><strong>Developer</strong><br><small>Claim &amp; solve by severity</small></div>
+                  <div><strong>Closed Loop</strong><br><small>Confirm Done or Reopen</small></div>
+                </div>
+              </div>
+            </div>
+            <div class="auth-footer-note">Interactive Prototype (No DB Yet) &middot; Role-Based Workspaces</div>
+          </aside>
+
+          <main class="auth-right">
+            <div class="top-help">
+              ${state.user ? `<a data-nav="${defaultRouteForUser()}">Back to ${esc(state.user.role)} workspace</a>` : ""}
+            </div>
+            <div class="auth-form-box">
+              <div style="font-size:0.75rem;color:#047857;font-weight:700;margin-bottom:0.35rem;">
+                ${isRegister ? "GET STARTED IN SECONDS" : "ISSUE PORTAL"}
+              </div>
+              <h2>${isRegister ? "Create your account" : "Log in to AQWise"}</h2>
+              <p class="auth-subtitle">
+                ${isRegister
+                  ? "Select Staff or Developer to open your dedicated workspace."
+                  : "Sign in to open either the Staff Reporter Portal or the Developer Workspace."}
+              </p>
+
+              <div id="global-toast" class="toast ${state.banner ? "show" : ""}">${esc(state.banner)}</div>
+
+              <form id="auth-form">
+                ${isRegister ? `
+                  <div class="field">
+                    <label for="f-name">Full name</label>
+                    <input id="f-name" type="text" required placeholder="Enter your full name" />
+                  </div>
+                ` : ""}
+                <div class="field">
+                  <label for="f-email">Work email</label>
+                  <input id="f-email" type="email" required placeholder="you@aqwise.com" />
+                </div>
+                ${isRegister ? `
+                  <div class="field">
+                    <label for="f-role">Workspace role</label>
+                    <select id="f-role">
+                      <option value="Staff">Staff — Report bugs &amp; confirm fixes</option>
+                      <option value="Developer">Developer — Pick tasks by severity &amp; resolve</option>
+                    </select>
+                  </div>
+                ` : ""}
+                <div class="field">
+                  <label for="f-pass">Password</label>
+                  <input id="f-pass" type="password" required ${isRegister ? 'minlength="8"' : ""} placeholder="Enter password" />
+                </div>
+                ${isRegister ? `
+                  <div class="field">
+                    <label for="f-pass2">Confirm password</label>
+                    <input id="f-pass2" type="password" required minlength="8" placeholder="Re-enter password" />
+                  </div>
+                ` : `
+                  <div class="row-between">
+                    <label class="check-inline"><input type="checkbox" id="f-rem" /> Remember me</label>
+                    <a data-nav="/register">Create account</a>
+                  </div>
+                `}
+                <button class="btn btn-primary" style="width:100%;" type="submit">
+                  ${isRegister ? "Create account" : "Log in"}
+                </button>
+              </form>
+
+              <div style="margin-top:1.15rem;padding-top:0.9rem;border-top:1px solid #e2e8f0;">
+                <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.5rem;text-align:center;">
+                  Quick demo login (password: <code>aqwise123</code>):
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
+                  <button type="button" class="btn btn-outline" id="quick-staff-btn">Staff: Maya Chen</button>
+                  <button type="button" class="btn btn-outline" id="quick-dev-btn">Dev: Alex Morgan</button>
+                </div>
+              </div>
+
+              <p style="font-size:0.78rem;color:#64748b;margin-top:0.9rem;text-align:center;">
+                ${isRegister
+                  ? 'Already have an account? <a data-nav="/login">Log in</a>'
+                  : 'Need a new account? <a data-nav="/register">Register here</a>'}
+              </p>
+            </div>
+          </main>
+        </div>
+      `;
+
+      state.banner = "";
+      document.querySelectorAll("[data-nav]").forEach((el) => {
+        el.addEventListener("click", () => navigate(el.getAttribute("data-nav")));
+      });
+
+      document.getElementById("quick-staff-btn")?.addEventListener("click", () => {
+        document.getElementById("f-email").value = "maya@aqwise.com";
+        document.getElementById("f-pass").value = "aqwise123";
+        document.getElementById("auth-form").requestSubmit();
+      });
+
+      document.getElementById("quick-dev-btn")?.addEventListener("click", () => {
+        document.getElementById("f-email").value = "alex@aqwise.com";
+        document.getElementById("f-pass").value = "aqwise123";
+        document.getElementById("auth-form").requestSubmit();
+      });
+
+      document.getElementById("auth-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const endpoint = isRegister ? "/api/auth/register" : "/api/auth/login";
+          const payload = isRegister
+            ? {
+                name: document.getElementById("f-name").value,
+                email: document.getElementById("f-email").value,
+                role: document.getElementById("f-role").value,
+                password: document.getElementById("f-pass").value,
+                confirmPassword: document.getElementById("f-pass2").value
+              }
+            : {
+                email: document.getElementById("f-email").value,
+                password: document.getElementById("f-pass").value
+              };
+          const data = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+          state.token = data.token;
+          state.user = data.user;
+          localStorage.setItem("aqwise_token", data.token);
+          localStorage.setItem("aqwise_user", JSON.stringify(data.user));
+          state.view = data.user.role === "Developer" ? "queue" : "staff_open";
+          state.assignee = "all";
+          state.severity = "";
+          state.search = "";
+          state.banner = `Signed in to ${data.user.role} workspace as ${data.user.name}.`;
+          navigate(defaultRouteForUser());
+        } catch (err) {
+          setBanner(err.message, true);
+        }
+      });
+    }
+
+    function workspaceShell(activeNav, breadcrumb, bodyHtml) {
+      const activeUser = state.user;
+      const devMode = isDev();
+
+      const navLinksHtml = devMode
+        ? `
+          <div class="nav-section-label">Developer Workspace</div>
+          <a class="side-link ${activeNav === "queue" ? "active" : ""}" id="side-dev-queue">Priority queue</a>
+          <a class="side-link ${activeNav === "mytasks" ? "active" : ""}" id="side-dev-mytasks">My assigned tasks</a>
+          <a class="side-link ${activeNav === "resolved" ? "active" : ""}" id="side-dev-resolved">Resolved tickets</a>
+        `
+        : `
+          <div class="nav-section-label">Staff Workspace</div>
+          <a class="side-link ${activeNav === "staff_open" ? "active" : ""}" id="side-staff-reports">My reported issues</a>
+          <a class="side-link ${activeNav === "staff_resolved" ? "active" : ""}" id="side-staff-resolved">Resolved fixes</a>
+          <a class="side-link ${activeNav === "report" ? "active" : ""}" id="side-staff-new">+ Report an issue</a>
+        `;
+
+      const footerNoteHtml = devMode
+        ? `
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Work on what matters.</strong>
+          Critical &rarr; High &rarr; Medium &rarr; Low.<br>
+          Claim unassigned tickets and resolve fast.
+        `
+        : `
+          <strong style="display:block;color:#ffffff;margin-bottom:0.2rem;">Spot an issue?</strong>
+          Submit clear reproduction steps and confirm when developers deploy a fix.
+        `;
+
+      return `
+        <div class="workspace-shell">
+          <aside class="side-nav" style="${devMode ? "" : "background:#0f293a;"}">
+            <div>
+              <div class="brand-block">
+                <div class="brand-title">AQWise</div>
+                <div class="brand-sub">${devMode ? "Developer Desk" : "Staff Portal"}</div>
+              </div>
+              ${navLinksHtml}
+            </div>
+
+            <div>
+              <div class="side-footer-card">
+                ${footerNoteHtml}
+              </div>
+              <div class="side-user">
+                <div style="font-weight:700;color:#ffffff;">${esc(activeUser.name)}</div>
+                <div style="font-size:0.72rem;color:#94a3b8;margin-top:0.2rem;">
+                  ${esc(activeUser.role)} &middot; <a id="logout-btn" style="color:#cbd5e1;">Switch role / Log out</a>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="workspace-main">
+            <header class="top-bar">
+              <div style="color:#64748b;">${esc(breadcrumb)}</div>
+              <span class="workspace-pill" style="${devMode ? "" : "background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;"}">
+                ${esc(activeUser.role)} workspace
+              </span>
+            </header>
+            <main class="content-area">
+              <div id="global-toast" class="toast ${state.banner ? "show" : ""}">${esc(state.banner)}</div>
+              ${bodyHtml}
+            </main>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindShellEvents() {
+      state.banner = "";
+
+      document.getElementById("side-dev-queue")?.addEventListener("click", () => {
+        state.view = "queue";
+        state.assignee = "all";
+        navigate("/dev/queue");
+      });
+      document.getElementById("side-dev-mytasks")?.addEventListener("click", () => {
+        state.view = "mytasks";
+        state.assignee = state.user.name;
+        navigate("/dev/my-tasks");
+      });
+      document.getElementById("side-dev-resolved")?.addEventListener("click", () => {
+        state.view = "resolved";
+        navigate("/dev/resolved");
+      });
+
+      document.getElementById("side-staff-reports")?.addEventListener("click", () => {
+        state.view = "staff_open";
+        navigate("/staff/reports");
+      });
+      document.getElementById("side-staff-resolved")?.addEventListener("click", () => {
+        state.view = "staff_resolved";
+        navigate("/staff/resolved");
+      });
+      document.getElementById("side-staff-new")?.addEventListener("click", () => {
+        navigate("/staff/report");
+      });
+
+      document.getElementById("logout-btn")?.addEventListener("click", async () => {
+        if (state.token) {
+          await api("/api/auth/logout", { method: "POST" }).catch(() => {});
+        }
+        state.token = "";
+        state.user = null;
+        localStorage.removeItem("aqwise_token");
+        localStorage.removeItem("aqwise_user");
+        navigate("/login");
+      });
+    }
+
+    // =========================================================
+    // STAFF WORKSPACE VIEWS
+    // =========================================================
+    async function renderStaffDashboard(mode = "staff_open") {
+      state.view = mode;
+      const apiView = mode === "staff_resolved" ? "resolved" : "all";
+      const qs = new URLSearchParams({
+        view: apiView,
+        search: state.search,
+        severity: state.severity,
+        assignee: "all"
+      });
+      const data = await api(`/api/tickets?${qs.toString()}`);
+      const allTickets = data.tickets || [];
+      const myTickets = allTickets.filter((t) => t.reportedBy === state.user.name);
+      const list =
+        mode === "staff_resolved"
+          ? myTickets.filter((t) => t.status === "Resolved")
+          : myTickets;
+
+      const openCount = myTickets.filter((t) => t.status !== "Resolved").length;
+      const inProgressCount = myTickets.filter((t) => t.status === "In progress").length;
+      const awaitingConfirmCount = myTickets.filter(
+        (t) => t.status === "Resolved" && !t.confirmedByReporter
+      ).length;
+      const confirmedDoneCount = myTickets.filter(
+        (t) => t.status === "Resolved" && t.confirmedByReporter
+      ).length;
+
+      const bodyHtml = `
+        <div class="micro-label" style="color:#1d4ed8;">Staff Reporter Portal</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.1rem;">
+          <div>
+            <h1 style="margin:0 0 0.2rem;font-size:1.75rem;">
+              ${mode === "staff_resolved" ? "Resolved fixes to review" : "My reported issues"}
+            </h1>
+            <p style="margin:0;color:#64748b;font-size:0.88rem;">
+              Track the bugs you reported, check developer progress, and confirm once a fix is verified.
+            </p>
+          </div>
+          <button class="btn btn-primary" id="staff-new-report-btn">+ Report a new issue</button>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kpi-title">My open reports</div><div class="kpi-value">${openCount}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Being fixed now</div><div class="kpi-value">${inProgressCount}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Ready to verify</div><div class="kpi-value" style="color:#047857;">${awaitingConfirmCount}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Confirmed Done</div><div class="kpi-value">${confirmedDoneCount}</div></div>
+        </div>
+
+        <section class="card">
+          <div class="queue-toolbar">
+            <div style="font-weight:700;font-size:0.95rem;">
+              ${mode === "staff_resolved" ? "Resolved tickets submitted by you" : "All issues reported by " + esc(state.user.name)}
+            </div>
+            <div class="filter-group">
+              <input id="s-search" type="search" value="${esc(state.search)}" placeholder="Search my reports" style="width:200px;" />
+              <select id="s-sev" style="width:155px;">
+                <option value="" ${state.severity === "" ? "selected" : ""}>Severity: all</option>
+                <option value="Critical" ${state.severity === "Critical" ? "selected" : ""}>Severity: Critical</option>
+                <option value="High" ${state.severity === "High" ? "selected" : ""}>Severity: High</option>
+                <option value="Medium" ${state.severity === "Medium" ? "selected" : ""}>Severity: Medium</option>
+                <option value="Low" ${state.severity === "Low" ? "selected" : ""}>Severity: Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket / Issue</th>
+                  <th>Product &amp; Area</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Assigned Developer</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.length ? list.map((r) => {
+                  const targetUrl =
+                    r.status === "Resolved"
+                      ? `/staff/resolved-ticket?id=${encodeURIComponent(r.id)}`
+                      : `/staff/ticket?id=${encodeURIComponent(r.id)}`;
+
+                  const statusBadge =
+                    r.status === "Resolved"
+                      ? `<span class="status-pill resolved">${r.confirmedByReporter ? "Confirmed Done" : "Fixed · Verify"}</span>`
+                      : `<span class="status-pill">${esc(r.status)}</span>`;
+
+                  const actionBtn =
+                    r.status === "Resolved"
+                      ? `<button class="btn ${r.confirmedByReporter ? "btn-outline" : "btn-primary"}" data-go="${targetUrl}">
+                          ${r.confirmedByReporter ? "View summary &rarr;" : "Verify &amp; confirm &rarr;"}
+                        </button>`
+                      : `<button class="btn btn-outline" data-go="${targetUrl}">Track status &rarr;</button>`;
+
+                  return `
+                    <tr>
+                      <td>
+                        <a class="ticket-link" data-go="${targetUrl}">${esc(r.id)}</a>
+                        <span style="cursor:pointer;" data-go="${targetUrl}">${esc(r.title)}</span>
+                      </td>
+                      <td style="color:#475569;font-size:0.8rem;">${esc(r.area)}</td>
+                      <td><span class="pill sev-${esc(r.severity)}">${esc(r.severity)}</span></td>
+                      <td>${statusBadge}</td>
+                      <td style="color:${r.assignedTo ? "#0f172a" : "#64748b"};">${esc(r.assignedTo || "Waiting for developer")}</td>
+                      <td style="text-align:right;white-space:nowrap;">${actionBtn}</td>
+                    </tr>
+                  `;
+                }).join("") : `<tr><td colspan="6" style="color:#64748b;">No reports found. Click "+ Report a new issue" to log one.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell(
+        mode,
+        `Staff Workspace / ${mode === "staff_resolved" ? "Resolved fixes" : "My reported issues"}`,
+        bodyHtml
+      );
+      bindShellEvents();
+
+      document.getElementById("staff-new-report-btn")?.addEventListener("click", () => navigate("/staff/report"));
+      document.getElementById("s-search")?.addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderStaffDashboard(mode);
+      });
+      document.getElementById("s-sev")?.addEventListener("change", (e) => {
+        state.severity = e.target.value;
+        renderStaffDashboard(mode);
+      });
+      document.querySelectorAll("[data-go]").forEach((el) => {
+        el.addEventListener("click", () => navigate(el.getAttribute("data-go")));
+      });
+    }
+
+    async function renderStaffReportForm() {
+      await refreshCatalog();
+      let attachmentName = "";
+      let attachmentDataUrl = "";
+      let attachmentMime = "";
+      const defaultProduct = state.products[0]?.name || "Production";
+      const detectedEnv = detectDeviceEnvironment(defaultProduct);
+
+      const bodyHtml = `
+        <div class="micro-label" style="color:#1d4ed8;">Staff Workspace / New Bug Report</div>
+        <h1 style="margin:0 0 0.25rem;font-size:1.7rem;">Report an issue</h1>
+        <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.86rem;">Choose the Product and Area so developers know exactly where the issue occurred.</p>
+
+        <div class="grid-2-aside">
+          <section class="card">
+            <form id="new-report-form">
+              <div class="field">
+                <label for="r-title">Issue title *</label>
+                <input id="r-title" type="text" required placeholder="e.g. Sensor dashboard fails to load" />
+              </div>
+
+              <div class="two-col field">
+                <div>
+                  <div class="field-label-row">
+                    <label for="r-product">Product / Environment *</label>
+                    <a id="spa-manage-products-link" style="font-size:0.74rem;">Add / adjust</a>
+                  </div>
+                  <select id="r-product" required>
+                    <option value="">Select product</option>
+                    ${state.products
+                      .map(
+                        (p) =>
+                          `<option value="${esc(p.name)}" ${p.name === defaultProduct ? "selected" : ""}>${esc(p.name)}</option>`
+                      )
+                      .join("")}
+                  </select>
+                </div>
+
+                <div>
+                  <div class="field-label-row">
+                    <label for="r-area">Area / Module *</label>
+                    <a id="spa-manage-areas-link" style="font-size:0.74rem;">Add / adjust</a>
+                  </div>
+                  <select id="r-area" required>
+                    <option value="">Select an area</option>
+                    ${state.areas.map((a) => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("")}
+                  </select>
+                </div>
+              </div>
+
+              <div class="two-col field">
+                <div>
+                  <label for="r-sev">Severity *</label>
+                  <select id="r-sev" required>
+                    <option value="Critical">Critical</option>
+                    <option value="High">High</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Low">Low</option>
+                  </select>
+                </div>
+
+                <div>
+                  <div class="field-label-row">
+                    <label for="r-env">Device &amp; Browser (auto-detected)</label>
+                    <a id="spa-redetect-env" style="font-size:0.74rem;">Re-detect</a>
+                  </div>
+                  <input id="r-env" type="text" value="${esc(detectedEnv)}" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="r-desc">Description *</label>
+                <textarea id="r-desc" required placeholder="Describe what happened..."></textarea>
+              </div>
+              <div class="field">
+                <label for="r-steps">Steps to reproduce *</label>
+                <textarea id="r-steps" required placeholder="1. Sign in to AQWise.\n2. Open Monitoring -> Sensor dashboard."></textarea>
+              </div>
+              <div class="two-col field">
+                <div>
+                  <label for="r-exp">Expected</label>
+                  <input id="r-exp" type="text" value="Live readings and charts load." />
+                </div>
+                <div>
+                  <label for="r-act">Actual</label>
+                  <input id="r-act" type="text" value="Blank page or error." />
+                </div>
+              </div>
+              <div class="field">
+                <label>Attachment</label>
+                <div class="dropzone-box">
+                  <span id="r-file-label">No file selected (optional)</span>
+                  <div style="display:flex;gap:0.4rem;">
+                    <button type="button" class="btn btn-outline btn-sm" id="r-preview-popup-btn" style="display:none;">View popup</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="r-browse-btn">Browse files</button>
+                  </div>
+                  <input id="r-file-input" type="file" accept="image/*,.pdf,.log,.txt,.csv" style="display:none;" />
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:0.65rem;">
+                <button type="button" class="btn btn-outline" id="r-cancel-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary">Submit report</button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="card">
+            <strong style="display:block;margin-bottom:0.5rem;">What happens next?</strong>
+            <p style="font-size:0.82rem;color:#475569;margin:0 0 0.65rem;">
+              1. Pick <strong>Product</strong> (e.g. Production / Staging) and <strong>Area</strong> (e.g. Monitoring dashboard, Notifications, Reports).
+            </p>
+            <p style="font-size:0.82rem;color:#475569;margin:0;">
+              2. Attached pictures can be viewed in a <strong>popup</strong>, <strong>new tab</strong>, or <strong>downloaded</strong> on the ticket page.
+            </p>
+          </aside>
+        </div>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell("report", "Staff Workspace / Report an issue", bodyHtml);
+      bindShellEvents();
+
+      document.getElementById("spa-manage-products-link")?.addEventListener("click", () => {
+        renderSpaProductsList();
+        document.getElementById("products-manage-modal").classList.add("open");
+      });
+
+      document.getElementById("spa-manage-areas-link")?.addEventListener("click", () => {
+        renderSpaAreasList();
+        document.getElementById("areas-manage-modal").classList.add("open");
+      });
+
+      document.getElementById("r-product")?.addEventListener("change", (e) => {
+        document.getElementById("r-env").value = detectDeviceEnvironment(e.target.value);
+      });
+
+      document.getElementById("spa-redetect-env")?.addEventListener("click", () => {
+        const prodVal = document.getElementById("r-product").value;
+        document.getElementById("r-env").value = detectDeviceEnvironment(prodVal);
+        setBanner("Device environment re-detected.");
+      });
+
+      document.getElementById("r-cancel-btn")?.addEventListener("click", () => navigate("/staff/reports"));
+      document.getElementById("r-browse-btn")?.addEventListener("click", () => {
+        document.getElementById("r-file-input").click();
+      });
+      document.getElementById("r-file-input")?.addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        attachmentName = f.name;
+        attachmentMime = f.type || "";
+        document.getElementById("r-file-label").textContent = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          attachmentDataUrl = reader.result;
+          if (attachmentMime.startsWith("image/")) {
+            document.getElementById("r-preview-popup-btn").style.display = "inline-flex";
+          } else {
+            document.getElementById("r-preview-popup-btn").style.display = "none";
+          }
+        };
+        reader.readAsDataURL(f);
+      });
+
+      document.getElementById("r-preview-popup-btn")?.addEventListener("click", () => {
+        if (!attachmentDataUrl) return;
+        window.openAttachmentPopup(attachmentDataUrl, attachmentName);
+      });
+
+      document.getElementById("new-report-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await api("/api/tickets", {
+            method: "POST",
+            body: JSON.stringify({
+              title: document.getElementById("r-title").value,
+              product: document.getElementById("r-product").value,
+              area: document.getElementById("r-area").value,
+              severity: document.getElementById("r-sev").value,
+              description: document.getElementById("r-desc").value,
+              steps: document.getElementById("r-steps").value,
+              expected: document.getElementById("r-exp").value,
+              actual: document.getElementById("r-act").value,
+              environment: document.getElementById("r-env").value,
+              attachmentName,
+              attachmentDataUrl,
+              attachmentMime
+            })
+          });
+          state.banner = `Report ${res.ticket.id} submitted to the Developer Priority Queue.`;
+          navigate(`/staff/ticket?id=${encodeURIComponent(res.ticket.id)}`);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
+      });
+    }
+
+    async function renderStaffTicketDetail(ticketId) {
+      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
+      const t = data.ticket;
+      if (t.status === "Resolved") {
+        return renderStaffResolvedTicket(ticketId);
+      }
+
+      const bodyHtml = `
+        <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+          <a id="back-staff-list" style="color:#64748b;">&larr; My reported issues / ${esc(t.id)}</a>
+        </div>
+        <h1 style="margin:0 0 0.5rem;font-size:1.7rem;">${esc(t.title)}</h1>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.2rem;font-size:0.8rem;color:#64748b;flex-wrap:wrap;">
+          <span class="pill sev-${esc(t.severity)}">${esc(t.severity)}</span>
+          <span class="status-pill">${esc(t.status)}</span>
+          <span><strong>${esc(t.area)}</strong> &middot; Assigned to: <strong>${esc(t.assignedTo || "Waiting for developer")}</strong> &middot; ${esc(t.updatedAt)}</span>
+        </div>
+
+        <div class="grid-2-aside">
+          <div class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.45rem;font-size:1.05rem;">Your submitted report</h2>
+              <p style="margin:0 0 1rem;font-size:0.86rem;color:#334155;">${esc(t.description)}</p>
+              <div class="micro-label">Steps to reproduce</div>
+              <div style="white-space:pre-line;font-size:0.84rem;margin-bottom:1rem;">${esc(t.steps)}</div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Product &amp; Area</div><div>${esc(t.area)}</div></div>
+                <div><div class="micro-label">Device &amp; Browser</div><div>${esc(t.environment)}</div></div>
+              </div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Expected</div><div>${esc(t.expected)}</div></div>
+                <div><div class="micro-label">Actual</div><div>${esc(t.actual)}</div></div>
+              </div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Attachment</div>${renderAttachmentBlock(t)}</div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 style="margin:0 0 0.75rem;font-size:1.05rem;">Reply / add extra context for Developer</h2>
+              <div style="margin-bottom:0.9rem;font-size:0.82rem;">
+                ${(t.activities || []).length ? t.activities.map((a) => `
+                  <div style="margin-bottom:0.65rem;">
+                    <div style="color:#64748b;font-size:0.74rem;">${esc(a.time)} &middot; <strong>${esc(a.author)}</strong></div>
+                    <div>${esc(a.text)}</div>
+                  </div>
+                `).join("") : '<div style="color:#64748b;">No developer comments yet.</div>'}
+              </div>
+              <form id="staff-reply-form" style="display:flex;gap:0.6rem;">
+                <input id="staff-reply-input" type="text" placeholder="Add a follow-up note for the developer..." />
+                <button class="btn btn-primary" type="submit" style="white-space:nowrap;">Post reply</button>
+              </form>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Ticket timeline</h2>
+              ${(t.timeline || []).map((item) => `
+                <div class="timeline-item">
+                  <span class="timeline-time">${esc(item.time)}</span>
+                  <strong>${esc(item.title)}</strong><br>
+                  <span style="color:#64748b;">${esc(item.detail)}</span>
+                </div>
+              `).join("")}
+            </section>
+          </aside>
+        </div>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell("staff_open", `Staff Workspace / ${t.id}`, bodyHtml);
+      bindShellEvents();
+      bindPopupButtons();
+
+      document.getElementById("back-staff-list")?.addEventListener("click", () => navigate("/staff/reports"));
+      document.getElementById("staff-reply-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("staff-reply-input").value.trim();
+        if (!msg) return;
+        try {
+          await api(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
+            method: "POST",
+            body: JSON.stringify({ message: msg })
+          });
+          state.banner = "Follow-up note posted.";
+          renderStaffTicketDetail(ticketId);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
+      });
+    }
+
+    async function renderStaffResolvedTicket(ticketId) {
+      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
+      const t = data.ticket;
+
+      const bodyHtml = `
+        <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+          <a id="back-staff-resolved" style="color:#64748b;">&larr; Resolved fixes / ${esc(t.id)}</a>
+        </div>
+        <h1 style="margin:0 0 0.5rem;font-size:1.7rem;">${esc(t.title)}</h1>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.15rem;font-size:0.8rem;color:#64748b;">
+          <span class="status-pill resolved">${t.confirmedByReporter ? "Confirmed Done" : "Resolved · Ready to verify"}</span>
+          <span class="pill sev-${esc(t.severity)}">${esc(t.severity)}</span>
+          <span>Fixed by ${esc(t.assignedTo || "Alex Morgan")} &middot; ${esc(t.updatedAt)}</span>
+        </div>
+
+        <div class="success-banner">
+          <strong>Your report made AQWise better.</strong>
+          <span style="font-size:0.84rem;color:#065f46;">Follow the steps below to test the fix, then confirm Done or reopen if the issue persists.</span>
+        </div>
+
+        <div class="grid-2-aside">
+          <div class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.5rem;font-size:1.05rem;">What changed</h2>
+              <p style="margin:0 0 1rem;font-size:0.86rem;color:#334155;">${esc(t.resolutionSummary || "Issue resolved.")}</p>
+              <div class="micro-label">How to check the fix</div>
+              <div style="white-space:pre-line;font-size:0.84rem;color:#334155;">${esc(t.fixInstructions || "1. Refresh AQWise.")}</div>
+              <div class="version-chip">Available in ${esc(t.releaseVersion || "v2.8.1 · Production")}</div>
+            </section>
+
+            <section class="card">
+              <h2 style="margin:0 0 0.25rem;font-size:1.05rem;">Is everything working now?</h2>
+              <p style="margin:0 0 1rem;font-size:0.82rem;color:#64748b;">
+                ${t.confirmedByReporter
+                  ? "You confirmed this fix is working."
+                  : "Confirm the fix to close the loop, or reopen if the bug still happens."}
+              </p>
+              <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                <button class="btn btn-outline" id="reopen-ticket-btn">Reopen ticket</button>
+                <button class="btn btn-primary" id="confirm-fix-btn">Confirm fix</button>
+              </div>
+              <div id="reopen-panel" style="display:${state.reopenBoxOpen ? "block" : "none"};margin-top:0.85rem;">
+                <input id="reopen-reason" type="text" placeholder="Describe what still happens..." style="margin-bottom:0.5rem;" />
+                <button class="btn btn-outline" id="submit-reopen-btn">Confirm reopen</button>
+              </div>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Ticket timeline</h2>
+              ${(t.timeline || []).map((item) => `
+                <div class="timeline-item">
+                  <span class="timeline-time">${esc(item.time)}</span>
+                  <strong>${esc(item.title)}</strong><br>
+                  <span style="color:#64748b;">${esc(item.detail)}</span>
+                </div>
+              `).join("")}
+            </section>
+          </aside>
+        </div>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell("staff_resolved", `Staff Workspace / ${t.id}`, bodyHtml);
+      bindShellEvents();
+
+      document.getElementById("back-staff-resolved")?.addEventListener("click", () => navigate("/staff/resolved"));
+      document.getElementById("confirm-fix-btn")?.addEventListener("click", async () => {
+        await api(`/api/tickets/${encodeURIComponent(ticketId)}/feedback`, {
+          method: "POST",
+          body: JSON.stringify({ action: "confirm" })
+        });
+        state.banner = "Fix confirmed! Ticket marked Done.";
+        renderStaffResolvedTicket(ticketId);
+      });
+      document.getElementById("reopen-ticket-btn")?.addEventListener("click", () => {
+        state.reopenBoxOpen = !state.reopenBoxOpen;
+        renderStaffResolvedTicket(ticketId);
+      });
+      document.getElementById("submit-reopen-btn")?.addEventListener("click", async () => {
+        const reason = document.getElementById("reopen-reason").value || "Reopened after testing.";
+        await api(`/api/tickets/${encodeURIComponent(ticketId)}/feedback`, {
+          method: "POST",
+          body: JSON.stringify({ action: "reopen", reason })
+        });
+        state.reopenBoxOpen = false;
+        state.banner = "Ticket reopened and sent back to the Developer queue.";
+        navigate(`/staff/ticket?id=${encodeURIComponent(ticketId)}`);
+      });
+    }
+
+    // =========================================================
+    // DEVELOPER WORKSPACE VIEWS
+    // =========================================================
+    async function renderDevQueue(mode = "queue") {
+      state.view = mode;
+      const qs = new URLSearchParams({
+        view: mode,
+        search: state.search,
+        severity: state.severity,
+        assignee: mode === "mytasks" ? state.user.name : state.assignee
+      });
+      const data = await api(`/api/tickets?${qs.toString()}`);
+      const list = data.tickets || [];
+
+      const titleMap = {
+        queue: "Priority queue",
+        mytasks: "My assigned tasks",
+        resolved: "Resolved tickets"
+      };
+
+      const bodyHtml = `
+        <div class="micro-label" style="color:#047857;">Developer Triage &amp; Delivery</div>
+        <div style="margin-bottom:1.1rem;">
+          <h1 style="margin:0 0 0.2rem;font-size:1.75rem;">${titleMap[mode]}</h1>
+          <p style="margin:0;color:#64748b;font-size:0.88rem;">
+            Pick the highest-risk issue first. Claim unassigned tickets to begin investigation and resolution.
+          </p>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kpi-title">Open tickets</div><div class="kpi-value">${data.summary.openTickets}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Critical / act first</div><div class="kpi-value danger">${data.summary.criticalActFirst}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Assigned to me</div><div class="kpi-value">${data.summary.assignedToMe}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Resolved this week</div><div class="kpi-value">${data.summary.resolvedThisWeek}</div></div>
+        </div>
+
+        <div class="rule-banner">
+          <strong>Highest risk first</strong>
+          <span>Critical &rarr; High &rarr; Medium &rarr; Low. Oldest unassigned tickets appear first within each severity.</span>
+        </div>
+
+        <section class="card">
+          <div class="queue-toolbar">
+            <div style="font-weight:700;font-size:0.95rem;">${titleMap[mode]}</div>
+            <div class="filter-group">
+              <input id="q-search" type="search" value="${esc(state.search)}" placeholder="Search tickets" style="width:190px;" />
+              <select id="q-sev" style="width:155px;">
+                <option value="" ${state.severity === "" ? "selected" : ""}>Severity: all</option>
+                <option value="Critical" ${state.severity === "Critical" ? "selected" : ""}>Severity: Critical</option>
+                <option value="High" ${state.severity === "High" ? "selected" : ""}>Severity: High</option>
+                <option value="Medium" ${state.severity === "Medium" ? "selected" : ""}>Severity: Medium</option>
+                <option value="Low" ${state.severity === "Low" ? "selected" : ""}>Severity: Low</option>
+              </select>
+              ${mode === "queue" ? `
+                <select id="q-assign" style="width:165px;">
+                  <option value="all" ${state.assignee === "all" ? "selected" : ""}>Assignee: all</option>
+                  <option value="unassigned" ${state.assignee === "unassigned" ? "selected" : ""}>Unassigned only</option>
+                  <option value="${esc(state.user.name)}" ${state.assignee === state.user.name ? "selected" : ""}>${esc(state.user.name)}</option>
+                </select>
+              ` : ""}
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket / Issue</th>
+                  <th>Product &amp; Area</th>
+                  <th>Severity</th>
+                  <th>Reporter</th>
+                  <th>Assignee</th>
+                  <th>Age</th>
+                  <th style="text-align:right;">Developer Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.length ? list.map((r, idx) => {
+                  const isTop = idx === 0 && r.severity === "Critical" && r.status !== "Resolved";
+                  const targetUrl = `/dev/ticket?id=${encodeURIComponent(r.id)}`;
+
+                  const actionHtml =
+                    r.status === "Resolved"
+                      ? `<button class="btn btn-outline" data-go="${targetUrl}">View resolution &rarr;</button>`
+                      : !r.assignedTo
+                      ? `<button class="btn ${isTop ? "btn-primary" : "btn-outline"}" data-claim="${esc(r.id)}">${isTop ? "Claim &amp; start" : "Claim &amp; start &rarr;"}</button>`
+                      : `<button class="btn btn-outline" data-go="${targetUrl}">Work on ticket &rarr;</button>`;
+
+                  return `
+                    <tr class="${isTop ? "top-priority-row" : ""}">
+                      <td>
+                        <a class="ticket-link" data-go="${targetUrl}">${esc(r.id)}</a>
+                        <span style="cursor:pointer;" data-go="${targetUrl}">${esc(r.title)}</span>
+                      </td>
+                      <td style="color:#475569;font-size:0.8rem;">${esc(r.area)}</td>
+                      <td><span class="pill sev-${esc(r.severity)}">${esc(r.severity)}</span></td>
+                      <td style="color:#64748b;">${esc(r.reportedBy)}</td>
+                      <td style="color:${r.assignedTo ? "#0f172a" : "#64748b"};">${esc(r.assignedTo || "Unassigned")}</td>
+                      <td style="color:#64748b;">${formatAge(r.ageHours)}</td>
+                      <td style="text-align:right;white-space:nowrap;">${actionHtml}</td>
+                    </tr>
+                  `;
+                }).join("") : `<tr><td colspan="7" style="color:#64748b;">No matching tickets in this view.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell(
+        mode,
+        `Developer Workspace / ${titleMap[mode]}`,
+        bodyHtml
+      );
+      bindShellEvents();
+
+      document.getElementById("q-search")?.addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderDevQueue(mode);
+      });
+      document.getElementById("q-sev")?.addEventListener("change", (e) => {
+        state.severity = e.target.value;
+        renderDevQueue(mode);
+      });
+      document.getElementById("q-assign")?.addEventListener("change", (e) => {
+        state.assignee = e.target.value;
+        renderDevQueue(mode);
+      });
+      document.querySelectorAll("[data-go]").forEach((el) => {
+        el.addEventListener("click", () => navigate(el.getAttribute("data-go")));
+      });
+      document.querySelectorAll("[data-claim]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-claim");
+          try {
+            await api(`/api/tickets/${encodeURIComponent(id)}/claim`, { method: "POST" });
+            state.banner = `Claimed ${id} and moved status to In progress.`;
+            navigate(`/dev/ticket?id=${encodeURIComponent(id)}`);
+          } catch (err) {
+            setBanner(err.message, true);
+          }
+        });
+      });
+    }
+
+    async function renderDevTicketDetail(ticketId) {
+      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
+      const t = data.ticket;
+
+      const bodyHtml = !state.resolveMode ? `
+        <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+          <a id="back-dev-queue" style="color:#64748b;">&larr; Priority queue / ${esc(t.id)}</a>
+        </div>
+        <h1 style="margin:0 0 0.5rem;font-size:1.7rem;">${esc(t.title)}</h1>
+        <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1.2rem;font-size:0.8rem;color:#64748b;flex-wrap:wrap;">
+          <span class="pill sev-${esc(t.severity)}">${esc(t.severity)}</span>
+          <span class="status-pill ${t.status === "Resolved" ? "resolved" : ""}">${esc(t.status)}</span>
+          <span><strong>${esc(t.area)}</strong> &middot; Reported by ${esc(t.reportedBy)} &middot; ${esc(t.updatedAt)}</span>
+        </div>
+
+        <div class="grid-2-aside">
+          <div class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.45rem;font-size:1.05rem;">Issue details</h2>
+              <p style="margin:0 0 1rem;font-size:0.86rem;color:#334155;">${esc(t.description)}</p>
+              <div class="micro-label">Steps to reproduce</div>
+              <div style="white-space:pre-line;font-size:0.84rem;margin-bottom:1rem;">${esc(t.steps)}</div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Product &amp; Area</div><div>${esc(t.area)}</div></div>
+                <div><div class="micro-label">Device &amp; Browser</div><div>${esc(t.environment)}</div></div>
+              </div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Expected</div><div>${esc(t.expected)}</div></div>
+                <div><div class="micro-label">Actual</div><div>${esc(t.actual)}</div></div>
+              </div>
+              <div class="detail-meta-grid">
+                <div><div class="micro-label">Attachment</div>${renderAttachmentBlock(t)}</div>
+              </div>
+            </section>
+
+            ${t.status === "Resolved" ? `
+              <section class="card" style="background:#ecfdf5;border-color:#a7f3d0;">
+                <h2 style="margin:0 0 0.45rem;font-size:1.05rem;color:#065f46;">Deployed Resolution</h2>
+                <p style="margin:0 0 0.5rem;font-size:0.84rem;color:#065f46;">${esc(t.resolutionSummary)}</p>
+                <div style="font-size:0.78rem;color:#047857;">
+                  Reporter status: <strong>${t.confirmedByReporter ? "Confirmed Done by Staff" : "Awaiting Staff confirmation"}</strong>
+                </div>
+              </section>
+            ` : ""}
+
+            <section class="card">
+              <h2 style="margin:0 0 0.75rem;font-size:1.05rem;">Investigation log &amp; conversation</h2>
+              <div style="margin-bottom:0.9rem;font-size:0.82rem;">
+                ${(t.activities || []).length ? t.activities.map((a) => `
+                  <div style="margin-bottom:0.65rem;">
+                    <div style="color:#64748b;font-size:0.74rem;">${esc(a.time)} &middot; <strong>${esc(a.author)}</strong></div>
+                    <div>${esc(a.text)}</div>
+                  </div>
+                `).join("") : '<div style="color:#64748b;">No investigation notes posted yet.</div>'}
+              </div>
+              <form id="activity-form" style="display:flex;gap:0.6rem;">
+                <input id="activity-input" type="text" placeholder="Post reproduction findings or fix progress..." />
+                <button class="btn btn-primary" type="submit" style="white-space:nowrap;">Send update</button>
+              </form>
+            </section>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Developer actions</h2>
+              <div class="field">
+                <label>Assignee</label>
+                <input type="text" readonly value="${esc(t.assignedTo || "Unassigned")}" />
+              </div>
+              <div class="field">
+                <label>Status</label>
+                <input type="text" readonly value="${esc(t.status)}" />
+              </div>
+              ${!t.assignedTo ? `
+                <button class="btn btn-outline" style="width:100%;margin-bottom:0.6rem;" id="detail-claim-btn">Claim &amp; start work</button>
+              ` : ""}
+              ${t.status !== "Resolved" ? `
+                <button class="btn btn-primary" style="width:100%;" id="open-resolve-btn">Resolve ticket &rarr;</button>
+              ` : ""}
+            </section>
+
+            <section class="card">
+              <h2 style="margin:0 0 0.85rem;font-size:1.05rem;">Audit timeline</h2>
+              ${(t.timeline || []).map((item) => `
+                <div class="timeline-item">
+                  <span class="timeline-time">${esc(item.time)}</span>
+                  <strong>${esc(item.title)}</strong><br>
+                  <span style="color:#64748b;">${esc(item.detail)}</span>
+                </div>
+              `).join("")}
+            </section>
+          </aside>
+        </div>
+      ` : `
+        <div style="margin-bottom:0.65rem;font-size:0.82rem;">
+          <a id="cancel-resolve-link" style="color:#64748b;">&larr; ${esc(t.id)} / Resolution</a>
+        </div>
+        <h1 style="margin:0 0 0.25rem;font-size:1.7rem;">Resolve ticket</h1>
+        <p style="margin:0 0 1.15rem;color:#64748b;font-size:0.86rem;">Document the fix and notify ${esc(t.reportedBy)} in the Staff Portal.</p>
+
+        <div class="grid-2-aside">
+          <section class="card">
+            <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:1rem;flex-wrap:wrap;">
+              <strong>${esc(t.id)} &middot; ${esc(t.title)}</strong>
+              <span class="pill sev-${esc(t.severity)}">${esc(t.severity)}</span>
+              <span class="status-pill">In progress &rarr; Resolved</span>
+            </div>
+
+            <form id="resolve-form">
+              <div class="field">
+                <label for="res-sum">Resolution summary *</label>
+                <textarea id="res-sum" required placeholder="Fixed the issue by...">${esc(t.resolutionSummary)}</textarea>
+              </div>
+              <div class="field">
+                <label for="res-ver">How was the fix verified? *</label>
+                <textarea id="res-ver" required placeholder="Reproduced and verified fix...">${esc(t.howVerified)}</textarea>
+              </div>
+              <div class="field">
+                <label for="res-rel">Release / version</label>
+                <input id="res-rel" type="text" value="${esc(t.releaseVersion || "AQWise web · v2.8.1 · Production")}" />
+              </div>
+              <div class="field">
+                <label for="res-inst">Instructions for the reporter *</label>
+                <textarea id="res-inst" required placeholder="1. Refresh AQWise...">${esc(t.fixInstructions)}</textarea>
+              </div>
+
+              <div class="checklist-strip">
+                <span>&#10003; Fix deployed</span>
+                <span>&#10003; Reproduction tested</span>
+                <span>&#10003; Staff reporter notified</span>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;gap:0.7rem;">
+                <button type="button" class="btn btn-outline" id="cancel-resolve-btn">Back to ticket</button>
+                <button type="submit" class="btn btn-primary">Mark as done &amp; notify</button>
+              </div>
+            </form>
+          </section>
+
+          <aside class="stack">
+            <section class="card">
+              <div class="micro-label" style="color:#047857;">Staff Notification Preview</div>
+              <h2 style="margin:0 0 0.65rem;font-size:1.1rem;">Your issue has been fixed.</h2>
+              <p style="margin:0 0 0.65rem;font-size:0.82rem;color:#334155;">Hi ${esc(t.reportedBy.split(" ")[0])},</p>
+              <p style="margin:0;font-size:0.82rem;color:#334155;">
+                <strong>${esc(state.user.name)}</strong> has resolved <strong>${esc(t.id)}</strong>: ${esc(t.title)}.
+              </p>
+            </section>
+          </aside>
+        </div>
+      `;
+
+      document.getElementById("app").innerHTML = workspaceShell("mytasks", `Developer Workspace / ${t.id}`, bodyHtml);
+      bindShellEvents();
+      bindPopupButtons();
+
+      document.getElementById("back-dev-queue")?.addEventListener("click", () => navigate("/dev/queue"));
+      document.getElementById("detail-claim-btn")?.addEventListener("click", async () => {
+        await api(`/api/tickets/${encodeURIComponent(ticketId)}/claim`, { method: "POST" });
+        state.banner = `Claimed ${ticketId}.`;
+        renderDevTicketDetail(ticketId);
+      });
+      document.getElementById("open-resolve-btn")?.addEventListener("click", () => {
+        state.resolveMode = true;
+        renderDevTicketDetail(ticketId);
+      });
+      document.getElementById("cancel-resolve-btn")?.addEventListener("click", () => {
+        state.resolveMode = false;
+        renderDevTicketDetail(ticketId);
+      });
+      document.getElementById("cancel-resolve-link")?.addEventListener("click", () => {
+        state.resolveMode = false;
+        renderDevTicketDetail(ticketId);
+      });
+
+      document.getElementById("activity-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("activity-input").value.trim();
+        if (!msg) return;
+        try {
+          await api(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
+            method: "POST",
+            body: JSON.stringify({ message: msg })
+          });
+          state.banner = "Investigation update posted.";
+          renderDevTicketDetail(ticketId);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
+      });
+
+      document.getElementById("resolve-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          await api(`/api/tickets/${encodeURIComponent(ticketId)}/resolve`, {
+            method: "POST",
+            body: JSON.stringify({
+              resolutionSummary: document.getElementById("res-sum").value,
+              howVerified: document.getElementById("res-ver").value,
+              releaseVersion: document.getElementById("res-rel").value,
+              fixInstructions: document.getElementById("res-inst").value
+            })
+          });
+          state.resolveMode = false;
+          state.banner = `Ticket ${ticketId} marked as Resolved and sent to Staff for confirmation.`;
+          navigate("/dev/resolved");
+        } catch (err) {
+          setBanner(err.message, true);
+        }
+      });
+    }
+
+    // =========================================================
+    // ROUTER WITH ROLE-BASED WORKSPACE GUARD
+    // =========================================================
+    async function render() {
+      const pathName = window.location.pathname;
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "AQ-1048";
+
+      if (pathName === "/register") return renderAuth("register");
+      if (pathName === "/login" || pathName === "/") return renderAuth("login");
+
+      if (!state.token || !state.user) {
+        state.banner = "Please log in as Staff or Developer to open your workspace.";
+        return renderAuth("login");
+      }
+
+      if (pathName.startsWith("/dev") && !isDev()) {
+        state.banner = "Redirected to Staff Workspace (Developer workspace requires a Developer account).";
+        return navigate("/staff/reports");
+      }
+
+      if (pathName.startsWith("/staff") && isDev()) {
+        state.banner = "Redirected to Developer Workspace.";
+        return navigate("/dev/queue");
+      }
+
+      if (isDev()) {
+        if (pathName === "/dev/my-tasks") return renderDevQueue("mytasks");
+        if (pathName === "/dev/resolved") return renderDevQueue("resolved");
+        if (pathName === "/dev/ticket") return renderDevTicketDetail(id);
+        return renderDevQueue("queue");
+      } else {
+        if (pathName === "/staff/report") return renderStaffReportForm();
+        if (pathName === "/staff/resolved") return renderStaffDashboard("staff_resolved");
+        if (pathName === "/staff/ticket") return renderStaffTicketDetail(id);
+        if (pathName === "/staff/resolved-ticket") return renderStaffResolvedTicket(id);
+        return renderStaffDashboard("staff_open");
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
