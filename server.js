@@ -28,11 +28,11 @@ fs.mkdirSync(publicDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const PICTURE_URLS = [
-  "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Spinner",
-  "https://placehold.co/960x540/31102f/f472b6.png?text=AQ-1049%3A+Notification+Queue+Delay",
-  "https://placehold.co/960x540/172554/93c5fd.png?text=AQ-1050%3A+Monthly+CSV+Blank+Column",
-  "https://placehold.co/960x540/064e3b/6ee7b7.png?text=AQ-1051%3A+Badge+Layout+Overlap",
-  "https://placehold.co/960x540/451a03/fcd34d.png?text=AQ-1052%3A+Realtime+Chart+Sync"
+  "/uploads/Gemini_Generated_Image_n63xr4n63x.jpeg",
+  "/uploads/Gemini_Generated_Image_kbzpc8kbzpc8kbzp.jpeg",
+  "/uploads/Gemini_Generated_Image_saxap2saxap2saxa.jpeg",
+  "/uploads/Gemini_Generated_Image_kfaq7xkfaq7xkfaq.jpeg",
+  "/uploads/Gemini_Generated_Image_2g8uy2g8uy2g8uy2.jpeg"
 ];
 
 const INITIAL_TICKETS = [
@@ -51,9 +51,9 @@ const INITIAL_TICKETS = [
     expected: "Live readings and charts load.",
     actual: "Blank page with a loading spinner.",
     environment: "Chrome 131 · Windows 11 · Production",
-    attachmentName: "sensor-dashboard-spinner.png (284 KB)",
+    attachmentName: "Gemini_Generated_Image_n63xr4n63x.jpeg",
     attachmentUrl: PICTURE_URLS[0],
-    attachmentMime: "image/png",
+    attachmentMime: "image/jpeg",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
     reporterEmail: "maya@aqwise.com",
@@ -87,9 +87,9 @@ const INITIAL_TICKETS = [
     expected: "Alert email arrives within 1 minute.",
     actual: "Email queue stalls and delivers 25 minutes late.",
     environment: "AQWise Worker · Production",
-    attachmentName: "notification-queue-latency.png (196 KB)",
+    attachmentName: "Gemini_Generated_Image_kbzpc8kbzpc8kbzp.jpeg",
     attachmentUrl: PICTURE_URLS[1],
-    attachmentMime: "image/png",
+    attachmentMime: "image/jpeg",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
     reporterEmail: "maya@aqwise.com",
@@ -120,9 +120,9 @@ const INITIAL_TICKETS = [
     expected: "All calculated averages populate in the CSV.",
     actual: "Average AQI cells are blank across all rows.",
     environment: "Edge 131 · Windows 11 · Staging",
-    attachmentName: "monthly-csv-blank-column.png (212 KB)",
+    attachmentName: "Gemini_Generated_Image_saxap2saxap2saxa.jpeg",
     attachmentUrl: PICTURE_URLS[2],
-    attachmentMime: "image/png",
+    attachmentMime: "image/jpeg",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
     reporterEmail: "maya@aqwise.com",
@@ -153,9 +153,9 @@ const INITIAL_TICKETS = [
     expected: "Badge wraps cleanly below or beside the title.",
     actual: "Badge overlaps the last two words of the ticket title.",
     environment: "Chrome 131 · 1366x768 · Production",
-    attachmentName: "sidebar-badge-overlap-1366.png (164 KB)",
+    attachmentName: "Gemini_Generated_Image_kfaq7xkfaq7xkfaq.jpeg",
     attachmentUrl: PICTURE_URLS[3],
-    attachmentMime: "image/png",
+    attachmentMime: "image/jpeg",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
     reporterEmail: "maya@aqwise.com",
@@ -185,44 +185,53 @@ function slugifyFileName(text, fallback = "issue-attachment") {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 36);
-  return `${clean || fallback}.png`;
+  return `${clean || fallback}.jpeg`;
 }
 
-function buildTicketOnlineImageUrl(id, title, index = 0) {
-  const preset = PICTURE_URLS[index % PICTURE_URLS.length];
-  if (preset && id && String(id).startsWith("AQ-104")) return preset;
-  const label = encodeURIComponent(`${id}: ${String(title || "Issue Attachment").slice(0, 42)}`);
-  return `https://placehold.co/960x540/0f172a/e2e8f0.png?text=${label}`;
+function getTicketPictureUrl(id, index = 0) {
+  const match = String(id || "").match(/(\d+)$/);
+  if (match) {
+    const num = parseInt(match[1], 10);
+    if (num >= 1048) {
+      return PICTURE_URLS[(num - 1048) % PICTURE_URLS.length];
+    }
+  }
+  return PICTURE_URLS[index % PICTURE_URLS.length];
 }
 
 function isValidOnlineImageUrl(value) {
   const str = String(value || "").trim();
-  return /^https?:\/\//i.test(str) || /^data:image\//i.test(str);
+  return (
+    /^https?:\/\//i.test(str) ||
+    /^data:image\//i.test(str) ||
+    /^\/(uploads|images)\/[a-zA-Z0-9._-]+$/i.test(str)
+  );
 }
 
 function resolveAttachmentMeta(row, index = 0) {
   const seeded = SEED_BY_ID.get(row.id);
   const rawUrl = String(row.attachment_url || row.attachment_data_url || "").trim();
-  const isBlobOrGeneric =
-    rawUrl.startsWith("blob:") ||
-    rawUrl.includes("text=AQWise+Issue+Attachment");
+  const isBlobOrPlaceholder =
+    /^blob:/i.test(rawUrl) ||
+    /placehold\.co/i.test(rawUrl) ||
+    /gemini\.google\.com/i.test(rawUrl);
 
   let attachmentUrl = rawUrl;
-  if (!isValidOnlineImageUrl(attachmentUrl) || isBlobOrGeneric) {
-    attachmentUrl = seeded
-      ? seeded.attachmentUrl
-      : buildTicketOnlineImageUrl(row.id, row.title, index);
+  if (!isValidOnlineImageUrl(attachmentUrl) || isBlobOrPlaceholder) {
+    attachmentUrl = seeded ? seeded.attachmentUrl : getTicketPictureUrl(row.id, index);
   }
 
   let attachmentName = String(row.attachment_name || "").trim();
   if (
     !attachmentName ||
     attachmentName === "dashboard-error.png" ||
-    attachmentName === "issue-attachment.png"
+    attachmentName === "issue-attachment.png" ||
+    /placeholder/i.test(attachmentName)
   ) {
     attachmentName = seeded
       ? seeded.attachmentName
-      : `${String(row.id || "issue").toLowerCase()}-${slugifyFileName(row.title)}`;
+      : decodeURIComponent(attachmentUrl.split("/").pop() || "") ||
+        `${String(row.id || "issue").toLowerCase()}-${slugifyFileName(row.title)}`;
   }
 
   return { attachmentName, attachmentUrl };
@@ -320,7 +329,6 @@ function getNextCreatedSeq() {
   return Number(row?.nextSeq) || 1052;
 }
 
-// Seed default products & areas if empty
 if (db.prepare("SELECT COUNT(*) AS cnt FROM products").get().cnt === 0) {
   const insProd = db.prepare("INSERT INTO products (id, name) VALUES (?, ?)");
   insProd.run("prod-1", "Production");
@@ -388,6 +396,7 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt <= 1) {
   }
 }
 
+// Repair existing rows that have blob:, placehold.co, gemini.google.com, or invalid URLs
 const existingRows = db
   .prepare("SELECT id, title, attachment_name, attachment_url, attachment_data_url FROM tickets")
   .all();
@@ -421,7 +430,7 @@ function mapTicketRow(row, index = 0) {
     attachmentName,
     attachmentUrl,
     imageUrl: attachmentUrl,
-    attachmentMime: row.attachment_mime || "image/png",
+    attachmentMime: row.attachment_mime || "image/jpeg",
     attachmentDataUrl: row.attachment_data_url || "",
     reportedBy: row.reported_by,
     reporterEmail: row.reporter_email,
@@ -459,28 +468,34 @@ function getSessionUser(req) {
 }
 
 function saveUploadedFile(fileData, explicitUrl = "", ticketMeta = {}) {
-  const uniqueFallbackName = `${String(ticketMeta.id || "issue").toLowerCase()}-${slugifyFileName(ticketMeta.title)}`;
-  const uniqueFallbackUrl = buildTicketOnlineImageUrl(
-    ticketMeta.id || "AQ-NEW",
-    ticketMeta.title,
-    ticketMeta.index || 0
-  );
+  const fallbackUrl = getTicketPictureUrl(ticketMeta.id || "AQ-1048", ticketMeta.index || 0);
+  const fallbackName =
+    decodeURIComponent(fallbackUrl.split("/").pop() || "") ||
+    `${String(ticketMeta.id || "issue").toLowerCase()}-${slugifyFileName(ticketMeta.title)}`;
 
-  if (isValidOnlineImageUrl(explicitUrl)) {
-    const cleanUrl = String(explicitUrl).trim();
+  const cleanExplicitUrl = String(explicitUrl || "").trim();
+  if (
+    cleanExplicitUrl &&
+    !/^blob:/i.test(cleanExplicitUrl) &&
+    !/placehold\.co/i.test(cleanExplicitUrl) &&
+    !/gemini\.google\.com/i.test(cleanExplicitUrl) &&
+    isValidOnlineImageUrl(cleanExplicitUrl)
+  ) {
     return {
-      attachmentName: fileData?.fileName ? String(fileData.fileName).trim() : uniqueFallbackName,
-      attachmentUrl: cleanUrl,
-      attachmentMime: cleanUrl.startsWith("data:") ? cleanUrl.slice(5, cleanUrl.indexOf(";")) : "image/png",
-      attachmentDataUrl: cleanUrl.startsWith("data:image/") ? cleanUrl : ""
+      attachmentName: fileData?.fileName ? String(fileData.fileName).trim() : fallbackName,
+      attachmentUrl: cleanExplicitUrl,
+      attachmentMime: cleanExplicitUrl.startsWith("data:")
+        ? cleanExplicitUrl.slice(5, cleanExplicitUrl.indexOf(";"))
+        : "image/jpeg",
+      attachmentDataUrl: cleanExplicitUrl.startsWith("data:image/") ? cleanExplicitUrl : ""
     };
   }
 
   if (!fileData || !fileData.dataUrl || !fileData.fileName) {
     return {
-      attachmentName: uniqueFallbackName,
-      attachmentUrl: uniqueFallbackUrl,
-      attachmentMime: "image/png",
+      attachmentName: fallbackName,
+      attachmentUrl: fallbackUrl,
+      attachmentMime: "image/jpeg",
       attachmentDataUrl: ""
     };
   }
@@ -494,9 +509,9 @@ function saveUploadedFile(fileData, explicitUrl = "", ticketMeta = {}) {
   if (!match) {
     return {
       attachmentName: safeBase,
-      attachmentUrl: uniqueFallbackUrl,
-      attachmentMime: "image/png",
-      attachmentDataUrl: rawDataUrl
+      attachmentUrl: fallbackUrl,
+      attachmentMime: "image/jpeg",
+      attachmentDataUrl: ""
     };
   }
 
@@ -508,9 +523,9 @@ function saveUploadedFile(fileData, explicitUrl = "", ticketMeta = {}) {
   const sizeKb = Math.max(1, Math.round(buffer.length / 1024));
   return {
     attachmentName: `${safeBase} (${sizeKb} KB)`,
-    attachmentUrl: isValidOnlineImageUrl(rawDataUrl) ? rawDataUrl : uniqueFallbackUrl,
+    attachmentUrl: `/uploads/${storedName}`,
     attachmentMime: mime,
-    attachmentDataUrl: rawDataUrl
+    attachmentDataUrl: ""
   };
 }
 
@@ -823,82 +838,78 @@ app.post("/api/tickets/:id/resolve", (req, res) => {
 
   const { resolutionSummary, howVerified, releaseVersion, fixInstructions } = req.body;
   if (!resolutionSummary || !howVerified || !fixInstructions) {
-    return res.status(400).json({ error: "Resolution summary, verification, and instructions are required." });
+    return res.status(400).json({ error: "Resolution summary, verification steps, and fix instructions are required." });
   }
 
   const t = nowTime();
-  const ver = String(releaseVersion || "AQWise web · v2.8.1 · Production").trim();
   ticket.assignedTo = user.name;
   ticket.status = "Resolved";
   ticket.resolutionSummary = String(resolutionSummary).trim();
   ticket.howVerified = String(howVerified).trim();
-  ticket.releaseVersion = ver;
+  ticket.releaseVersion = String(releaseVersion || ticket.releaseVersion || "AQWise web · v2.8.1 · Production").trim();
   ticket.fixInstructions = String(fixInstructions).trim();
-  ticket.confirmedByReporter = false;
   ticket.updatedAt = `Today, ${t}`;
-  ticket.timeline.unshift({ time: t, title: `Resolved by ${user.name}`, detail: `Fix deployed in ${ver}.` });
+  ticket.activities.push({ author: user.name, time: t, text: `Marked ticket as Resolved: ${ticket.resolutionSummary}` });
+  ticket.timeline.unshift({
+    time: t,
+    title: `Resolved by ${user.name}`,
+    detail: `Fix deployed in ${ticket.releaseVersion}.`
+  });
 
   db.prepare(`
     UPDATE tickets
     SET assigned_to = ?, status = ?, resolution_summary = ?, how_verified = ?,
-        release_version = ?, fix_instructions = ?, confirmed_by_reporter = 0,
-        updated_at = ?, timeline_json = ?
+        release_version = ?, fix_instructions = ?, updated_at = ?, activities_json = ?, timeline_json = ?
     WHERE id = ?
   `).run(
-    ticket.assignedTo, ticket.status, ticket.resolutionSummary, ticket.howVerified,
-    ticket.releaseVersion, ticket.fixInstructions, ticket.updatedAt,
-    JSON.stringify(ticket.timeline), ticket.id
+    ticket.assignedTo,
+    ticket.status,
+    ticket.resolutionSummary,
+    ticket.howVerified,
+    ticket.releaseVersion,
+    ticket.fixInstructions,
+    ticket.updatedAt,
+    JSON.stringify(ticket.activities),
+    JSON.stringify(ticket.timeline),
+    ticket.id
   );
 
   res.json({ ticket });
 });
 
-app.post("/api/tickets/:id/feedback", (req, res) => {
+app.post("/api/tickets/:id/confirm", (req, res) => {
+  const user = getSessionUser(req);
+  if (!user) return res.status(401).json({ error: "Please log in first." });
+
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
   const ticket = mapTicketRow(row, 0);
 
   const t = nowTime();
-  if (req.body.action === "confirm") {
-    ticket.confirmedByReporter = true;
-    ticket.updatedAt = `Today, ${t}`;
-    ticket.timeline.unshift({ time: t, title: "Fix confirmed by reporter", detail: `${ticket.reportedBy} confirmed everything works.` });
-  } else if (req.body.action === "reopen") {
-    const reason = String(req.body.reason || "Issue still occurs after fix.").trim();
-    ticket.status = "In progress";
-    ticket.confirmedByReporter = false;
-    ticket.updatedAt = `Today, ${t}`;
-    ticket.activities.push({ author: ticket.reportedBy, time: t, text: `Reopened ticket: ${reason}` });
-    ticket.timeline.unshift({ time: t, title: "Ticket reopened", detail: reason });
-  } else {
-    return res.status(400).json({ error: "Invalid feedback action." });
-  }
+  ticket.confirmedByReporter = 1;
+  ticket.updatedAt = `Today, ${t}`;
+  ticket.activities.push({ author: user.name, time: t, text: "Confirmed the fix works." });
+  ticket.timeline.unshift({ time: t, title: "Fix confirmed by reporter", detail: `${user.name} confirmed everything works.` });
 
   db.prepare(`
     UPDATE tickets
-    SET status = ?, confirmed_by_reporter = ?, updated_at = ?, activities_json = ?, timeline_json = ?
+    SET confirmed_by_reporter = 1, updated_at = ?, activities_json = ?, timeline_json = ?
     WHERE id = ?
-  `).run(
-    ticket.status, ticket.confirmedByReporter ? 1 : 0, ticket.updatedAt,
-    JSON.stringify(ticket.activities), JSON.stringify(ticket.timeline), ticket.id
-  );
+  `).run(ticket.updatedAt, JSON.stringify(ticket.activities), JSON.stringify(ticket.timeline), ticket.id);
 
   res.json({ ticket });
 });
 
-app.get("/report.html", (req, res) => {
-  res.sendFile(path.join(publicDir, "report.html"));
+app.delete("/api/tickets/:id", (req, res) => {
+  const user = getSessionUser(req);
+  if (!user) return res.status(401).json({ error: "Please log in first." });
+  if (user.role !== "Developer") return res.status(403).json({ error: "Developer role required." });
+
+  const info = db.prepare("DELETE FROM tickets WHERE id = ?").run(req.params.id);
+  if (!info.changes) return res.status(404).json({ error: "Ticket not found." });
+  res.json({ ok: true });
 });
 
-app.get("*", (req, res) => {
-  res.sendFile(path.join(publicDir, "index.html"));
-});
-
-const server = app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log(`AQWise Issue Desk (SQLite) running at http://localhost:${PORT}`);
-});
-
-server.on("error", (err) => {
-  console.error("SERVER LISTEN ERROR:", err);
-  process.exit(1);
 });
