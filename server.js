@@ -27,22 +27,193 @@ const dbPath = path.join(__dirname, "aqwise.db");
 fs.mkdirSync(publicDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const DEFAULT_ONLINE_IMAGE_URL =
-  "https://placehold.co/960x540/0f172a/e2e8f0.png?text=AQWise+Issue+Attachment";
+const INITIAL_TICKETS = [
+  {
+    id: "AQ-1048",
+    createdSeq: 1048,
+    title: "Sensor dashboard fails to load",
+    product: "Production",
+    areaName: "Monitoring dashboard",
+    area: "Monitoring dashboard · Production",
+    severity: "Critical",
+    status: "In progress",
+    ageHours: 2,
+    description: "The sensor dashboard stays blank after signing in.",
+    steps: "1. Sign in to AQWise.\n2. Open Monitoring -> Sensor dashboard.",
+    expected: "Live readings and charts load.",
+    actual: "Blank page with a loading spinner.",
+    environment: "Chrome 131 · Windows 11 · Production",
+    attachmentName: "sensor-dashboard-spinner.png (284 KB)",
+    attachmentUrl:
+      "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Spinner",
+    attachmentMime: "image/png",
+    attachmentDataUrl: "",
+    reportedBy: "Maya Chen",
+    reporterEmail: "maya@aqwise.com",
+    assignedTo: "Alex Morgan",
+    resolutionSummary: "",
+    howVerified: "",
+    releaseVersion: "AQWise web · v2.8.1 · Production",
+    fixInstructions: "",
+    confirmedByReporter: 0,
+    updatedAt: "Today, 09:35",
+    activities: [
+      { author: "Alex Morgan", time: "09:35", text: "Checking dashboard API response." }
+    ],
+    timeline: [
+      { time: "09:28", title: "Assigned & in progress", detail: "Alex Morgan started work." },
+      { time: "09:12", title: "Report submitted", detail: "Maya Chen reported this issue." }
+    ]
+  },
+  {
+    id: "AQ-1049",
+    createdSeq: 1049,
+    title: "Alert email notifications delayed by over 20 minutes",
+    product: "Production",
+    areaName: "Notifications",
+    area: "Notifications · Production",
+    severity: "High",
+    status: "Open",
+    ageHours: 5,
+    description: "Threshold breach alerts arrive in staff inboxes 20–30 minutes after the trigger event.",
+    steps: "1. Trigger a threshold alert on Staging/Production sensor.\n2. Check inbox delivery timestamp.",
+    expected: "Alert email arrives within 1 minute.",
+    actual: "Email queue stalls and delivers 25 minutes late.",
+    environment: "AQWise Worker · Production",
+    attachmentName: "notification-queue-latency.png (196 KB)",
+    attachmentUrl:
+      "https://placehold.co/960x540/31102f/f472b6.png?text=AQ-1049%3A+Notification+Queue+Delay",
+    attachmentMime: "image/png",
+    attachmentDataUrl: "",
+    reportedBy: "Maya Chen",
+    reporterEmail: "maya@aqwise.com",
+    assignedTo: null,
+    resolutionSummary: "",
+    howVerified: "",
+    releaseVersion: "AQWise web · v2.8.1 · Production",
+    fixInstructions: "",
+    confirmedByReporter: 0,
+    updatedAt: "Today, 08:40",
+    activities: [],
+    timeline: [
+      { time: "08:40", title: "Report submitted", detail: "Maya Chen reported this issue." }
+    ]
+  },
+  {
+    id: "AQ-1050",
+    createdSeq: 1050,
+    title: "Monthly CSV report exports empty summary column",
+    product: "Staging",
+    areaName: "Reports",
+    area: "Reports · Staging",
+    severity: "Medium",
+    status: "Open",
+    ageHours: 9,
+    description: "Exporting the monthly air-quality report leaves the Average AQI column blank.",
+    steps: "1. Go to Reports -> Monthly Export.\n2. Select Staging and click Download CSV.",
+    expected: "All calculated averages populate in the CSV.",
+    actual: "Average AQI cells are blank across all rows.",
+    environment: "Edge 131 · Windows 11 · Staging",
+    attachmentName: "monthly-csv-blank-column.png (212 KB)",
+    attachmentUrl:
+      "https://placehold.co/960x540/172554/93c5fd.png?text=AQ-1050%3A+Monthly+CSV+Blank+Column",
+    attachmentMime: "image/png",
+    attachmentDataUrl: "",
+    reportedBy: "Maya Chen",
+    reporterEmail: "maya@aqwise.com",
+    assignedTo: null,
+    resolutionSummary: "",
+    howVerified: "",
+    releaseVersion: "AQWise web · v2.8.1 · Staging",
+    fixInstructions: "",
+    confirmedByReporter: 0,
+    updatedAt: "Yesterday, 17:15",
+    activities: [],
+    timeline: [
+      { time: "17:15", title: "Report submitted", detail: "Maya Chen reported this issue." }
+    ]
+  },
+  {
+    id: "AQ-1051",
+    createdSeq: 1051,
+    title: "Sidebar filter badge overlaps title on 1366x768 screens",
+    product: "Production",
+    areaName: "Monitoring dashboard",
+    area: "Monitoring dashboard · Production",
+    severity: "Low",
+    status: "Resolved",
+    ageHours: 26,
+    description: "On smaller laptop resolutions, the severity pill overlaps the card header.",
+    steps: "1. Resize browser window to 1366x768.\n2. Open the main issue queue.",
+    expected: "Badge wraps cleanly below or beside the title.",
+    actual: "Badge overlaps the last two words of the ticket title.",
+    environment: "Chrome 131 · 1366x768 · Production",
+    attachmentName: "sidebar-badge-overlap-1366.png (164 KB)",
+    attachmentUrl:
+      "https://placehold.co/960x540/064e3b/6ee7b7.png?text=AQ-1051%3A+Badge+Layout+Overlap",
+    attachmentMime: "image/png",
+    attachmentDataUrl: "",
+    reportedBy: "Maya Chen",
+    reporterEmail: "maya@aqwise.com",
+    assignedTo: "Alex Morgan",
+    resolutionSummary: "Added flex-wrap and min-width: 0 to ticket card header container.",
+    howVerified: "Tested at 1366x768 and 1280x720 viewports in Chrome DevTools.",
+    releaseVersion: "AQWise web · v2.8.1 · Production",
+    fixInstructions: "Hard-refresh the dashboard page (Ctrl + Shift + R).",
+    confirmedByReporter: 1,
+    updatedAt: "Yesterday, 14:10",
+    activities: [
+      { author: "Alex Morgan", time: "13:55", text: "Adjusted flex container wrap rules." }
+    ],
+    timeline: [
+      { time: "14:10", title: "Fix confirmed by reporter", detail: "Maya Chen confirmed everything works." },
+      { time: "14:02", title: "Resolved by Alex Morgan", detail: "Fix deployed in AQWise web · v2.8.1 · Production." },
+      { time: "11:20", title: "Report submitted", detail: "Maya Chen reported this issue." }
+    ]
+  }
+];
 
-const SEED_ONLINE_IMAGE_URL =
-  "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Error";
+const SEED_BY_ID = new Map(INITIAL_TICKETS.map((t) => [t.id, t]));
+
+function slugifyFileName(text, fallback = "issue-attachment") {
+  const clean = String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 36);
+  return `${clean || fallback}.png`;
+}
+
+function buildTicketOnlineImageUrl(id, title) {
+  const label = encodeURIComponent(`${id}: ${String(title || "Issue Attachment").slice(0, 42)}`);
+  return `https://placehold.co/960x540/0f172a/e2e8f0.png?text=${label}`;
+}
 
 function isValidOnlineImageUrl(value) {
   const str = String(value || "").trim();
   return /^https?:\/\//i.test(str) || /^data:image\//i.test(str);
 }
 
-function resolveAttachmentUrl(candidateUrl, fallbackUrl = DEFAULT_ONLINE_IMAGE_URL) {
-  if (isValidOnlineImageUrl(candidateUrl)) {
-    return String(candidateUrl).trim();
+function resolveAttachmentMeta(row) {
+  const seeded = SEED_BY_ID.get(row.id);
+  const rawUrl = String(row.attachment_url || row.attachment_data_url || "").trim();
+  const isGenericFallback = rawUrl.includes("text=AQWise+Issue+Attachment");
+
+  let attachmentUrl = rawUrl;
+  if (!isValidOnlineImageUrl(attachmentUrl) || isGenericFallback) {
+    attachmentUrl = seeded
+      ? seeded.attachmentUrl
+      : buildTicketOnlineImageUrl(row.id, row.title);
   }
-  return fallbackUrl;
+
+  let attachmentName = String(row.attachment_name || "").trim();
+  if (!attachmentName || attachmentName === "dashboard-error.png" || attachmentName === "issue-attachment.png") {
+    attachmentName = seeded
+      ? seeded.attachmentName
+      : `${String(row.id || "issue").toLowerCase()}-${slugifyFileName(row.title)}`;
+  }
+
+  return { attachmentName, attachmentUrl };
 }
 
 const db = new Database(dbPath);
@@ -125,19 +296,6 @@ function ensureTicketColumns() {
 
 ensureTicketColumns();
 
-// Repair legacy local/broken attachment URLs in existing rows so attachments open cleanly
-db.prepare(`
-  UPDATE tickets
-  SET attachment_url = ?
-  WHERE attachment_url IS NULL
-     OR TRIM(attachment_url) = ''
-     OR (
-       LOWER(TRIM(attachment_url)) NOT LIKE 'http://%'
-       AND LOWER(TRIM(attachment_url)) NOT LIKE 'https://%'
-       AND LOWER(TRIM(attachment_url)) NOT LIKE 'data:image/%'
-     )
-`).run(DEFAULT_ONLINE_IMAGE_URL);
-
 function hasCreatedSeqColumn() {
   return db.prepare("PRAGMA table_info(tickets)").all().some((c) => c.name === "created_seq");
 }
@@ -164,84 +322,10 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM areas").get().cnt === 0) {
   insArea.run("area-3", "Reports");
 }
 
-function mapTicketRow(row) {
-  const resolvedUrl = resolveAttachmentUrl(row.attachment_url || row.attachment_data_url);
-  return {
-    id: row.id,
-    createdSeq: row.created_seq ?? null,
-    title: row.title,
-    product: row.product || "Production",
-    areaName: row.area_name || "Monitoring dashboard",
-    area: row.area || `${row.area_name || "Monitoring dashboard"} · ${row.product || "Production"}`,
-    severity: row.severity,
-    status: row.status,
-    ageHours: row.age_hours ?? 0.1,
-    description: row.description,
-    steps: row.steps,
-    expected: row.expected,
-    actual: row.actual,
-    environment: row.environment,
-    attachmentName: row.attachment_name || "dashboard-error.png",
-    attachmentUrl: resolvedUrl,
-    imageUrl: resolvedUrl,
-    attachmentMime: row.attachment_mime || "image/png",
-    attachmentDataUrl: row.attachment_data_url || "",
-    reportedBy: row.reported_by,
-    reporterEmail: row.reporter_email,
-    assignedTo: row.assigned_to ?? null,
-    resolutionSummary: row.resolution_summary || "",
-    howVerified: row.how_verified || "",
-    releaseVersion: row.release_version || "AQWise web · v2.8.1 · Production",
-    fixInstructions: row.fix_instructions || "",
-    confirmedByReporter: Boolean(row.confirmed_by_reporter),
-    updatedAt: row.updated_at,
-    activities: JSON.parse(row.activities_json || "[]"),
-    timeline: JSON.parse(row.timeline_json || "[]")
-  };
-}
-
-// Seed initial ticket if empty
-if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt === 0) {
-  const seedTicket = {
-    id: "AQ-1048",
-    createdSeq: 1048,
-    title: "Sensor dashboard fails to load",
-    product: "Production",
-    areaName: "Monitoring dashboard",
-    area: "Monitoring dashboard · Production",
-    severity: "Critical",
-    status: "In progress",
-    ageHours: 2,
-    description: "The sensor dashboard stays blank after signing in.",
-    steps: "1. Sign in to AQWise.\n2. Open Monitoring -> Sensor dashboard.",
-    expected: "Live readings and charts load.",
-    actual: "Blank page with a loading spinner.",
-    environment: "Chrome 131 · Windows 11 · Production",
-    attachmentName: "dashboard-error.png (284 KB)",
-    attachmentUrl: SEED_ONLINE_IMAGE_URL,
-    attachmentMime: "image/png",
-    attachmentDataUrl: "",
-    reportedBy: "Maya Chen",
-    reporterEmail: "maya@aqwise.com",
-    assignedTo: "Alex Morgan",
-    resolutionSummary: "",
-    howVerified: "",
-    releaseVersion: "AQWise web · v2.8.1 · Production",
-    fixInstructions: "",
-    confirmedByReporter: 0,
-    updatedAt: "Today, 09:35",
-    activities: [
-      { author: "Alex Morgan", time: "09:35", text: "Checking dashboard API response." }
-    ],
-    timeline: [
-      { time: "09:28", title: "Assigned & in progress", detail: "Alex Morgan started work." },
-      { time: "09:12", title: "Report submitted", detail: "Maya Chen reported this issue." }
-    ]
-  };
-
+function insertTicketRow(ticket) {
   if (hasCreatedSeqColumn()) {
     db.prepare(`
-      INSERT INTO tickets (
+      INSERT OR IGNORE INTO tickets (
         id, created_seq, title, product, area_name, area, severity, status, age_hours,
         description, steps, expected, actual, environment,
         attachment_name, attachment_url, attachment_mime, attachment_data_url,
@@ -257,13 +341,13 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt === 0) {
         @activitiesJson, @timelineJson
       )
     `).run({
-      ...seedTicket,
-      activitiesJson: JSON.stringify(seedTicket.activities),
-      timelineJson: JSON.stringify(seedTicket.timeline)
+      ...ticket,
+      activitiesJson: JSON.stringify(ticket.activities),
+      timelineJson: JSON.stringify(ticket.timeline)
     });
   } else {
     db.prepare(`
-      INSERT INTO tickets (
+      INSERT OR IGNORE INTO tickets (
         id, title, product, area_name, area, severity, status, age_hours,
         description, steps, expected, actual, environment,
         attachment_name, attachment_url, attachment_mime, attachment_data_url,
@@ -279,11 +363,66 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt === 0) {
         @activitiesJson, @timelineJson
       )
     `).run({
-      ...seedTicket,
-      activitiesJson: JSON.stringify(seedTicket.activities),
-      timelineJson: JSON.stringify(seedTicket.timeline)
+      ...ticket,
+      activitiesJson: JSON.stringify(ticket.activities),
+      timelineJson: JSON.stringify(ticket.timeline)
     });
   }
+}
+
+// Seed distinct initial tickets if database is empty, or ensure distinct seed tickets exist
+if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt <= 1) {
+  for (const seed of INITIAL_TICKETS) {
+    insertTicketRow(seed);
+  }
+}
+
+// Repair existing rows so every ticket has its own distinct attachment name and online image URL
+const existingRows = db.prepare("SELECT id, title, attachment_name, attachment_url, attachment_data_url FROM tickets").all();
+const updateAttachmentStmt = db.prepare(
+  "UPDATE tickets SET attachment_name = ?, attachment_url = ? WHERE id = ?"
+);
+for (const row of existingRows) {
+  const resolved = resolveAttachmentMeta(row);
+  if (resolved.attachmentName !== row.attachment_name || resolved.attachmentUrl !== row.attachment_url) {
+    updateAttachmentStmt.run(resolved.attachmentName, resolved.attachmentUrl, row.id);
+  }
+}
+
+function mapTicketRow(row) {
+  const { attachmentName, attachmentUrl } = resolveAttachmentMeta(row);
+  return {
+    id: row.id,
+    createdSeq: row.created_seq ?? null,
+    title: row.title,
+    product: row.product || "Production",
+    areaName: row.area_name || "Monitoring dashboard",
+    area: row.area || `${row.area_name || "Monitoring dashboard"} · ${row.product || "Production"}`,
+    severity: row.severity,
+    status: row.status,
+    ageHours: row.age_hours ?? 0.1,
+    description: row.description,
+    steps: row.steps,
+    expected: row.expected,
+    actual: row.actual,
+    environment: row.environment,
+    attachmentName,
+    attachmentUrl,
+    imageUrl: attachmentUrl,
+    attachmentMime: row.attachment_mime || "image/png",
+    attachmentDataUrl: row.attachment_data_url || "",
+    reportedBy: row.reported_by,
+    reporterEmail: row.reporter_email,
+    assignedTo: row.assigned_to ?? null,
+    resolutionSummary: row.resolution_summary || "",
+    howVerified: row.how_verified || "",
+    releaseVersion: row.release_version || "AQWise web · v2.8.1 · Production",
+    fixInstructions: row.fix_instructions || "",
+    confirmedByReporter: Boolean(row.confirmed_by_reporter),
+    updatedAt: row.updated_at,
+    activities: JSON.parse(row.activities_json || "[]"),
+    timeline: JSON.parse(row.timeline_json || "[]")
+  };
 }
 
 app.use(express.json({ limit: "15mb" }));
@@ -307,12 +446,14 @@ function getSessionUser(req) {
   return users.find((u) => u.id === userId) || null;
 }
 
-function saveUploadedFile(fileData, explicitUrl = "") {
+function saveUploadedFile(fileData, explicitUrl = "", ticketMeta = {}) {
+  const uniqueFallbackName = `${String(ticketMeta.id || "issue").toLowerCase()}-${slugifyFileName(ticketMeta.title)}`;
+  const uniqueFallbackUrl = buildTicketOnlineImageUrl(ticketMeta.id || "AQ-NEW", ticketMeta.title);
+
   if (isValidOnlineImageUrl(explicitUrl)) {
     const cleanUrl = String(explicitUrl).trim();
-    const fallbackName = path.basename(cleanUrl.split("?")[0]) || "issue-attachment.png";
     return {
-      attachmentName: fileData?.fileName ? String(fileData.fileName).trim() : fallbackName,
+      attachmentName: fileData?.fileName ? String(fileData.fileName).trim() : uniqueFallbackName,
       attachmentUrl: cleanUrl,
       attachmentMime: cleanUrl.startsWith("data:") ? cleanUrl.slice(5, cleanUrl.indexOf(";")) : "image/png",
       attachmentDataUrl: cleanUrl.startsWith("data:image/") ? cleanUrl : ""
@@ -321,8 +462,8 @@ function saveUploadedFile(fileData, explicitUrl = "") {
 
   if (!fileData || !fileData.dataUrl || !fileData.fileName) {
     return {
-      attachmentName: "issue-attachment.png",
-      attachmentUrl: DEFAULT_ONLINE_IMAGE_URL,
+      attachmentName: uniqueFallbackName,
+      attachmentUrl: uniqueFallbackUrl,
       attachmentMime: "image/png",
       attachmentDataUrl: ""
     };
@@ -337,7 +478,7 @@ function saveUploadedFile(fileData, explicitUrl = "") {
   if (!match) {
     return {
       attachmentName: safeBase,
-      attachmentUrl: DEFAULT_ONLINE_IMAGE_URL,
+      attachmentUrl: uniqueFallbackUrl,
       attachmentMime: "image/png",
       attachmentDataUrl: rawDataUrl
     };
@@ -351,7 +492,7 @@ function saveUploadedFile(fileData, explicitUrl = "") {
   const sizeKb = Math.max(1, Math.round(buffer.length / 1024));
   return {
     attachmentName: `${safeBase} (${sizeKb} KB)`,
-    attachmentUrl: isValidOnlineImageUrl(rawDataUrl) ? rawDataUrl : DEFAULT_ONLINE_IMAGE_URL,
+    attachmentUrl: isValidOnlineImageUrl(rawDataUrl) ? rawDataUrl : uniqueFallbackUrl,
     attachmentMime: mime,
     attachmentDataUrl: rawDataUrl
   };
@@ -546,15 +687,17 @@ app.post("/api/tickets", (req, res) => {
       return res.status(400).json({ error: "Please fill in all required (*) fields." });
     }
 
-    const fileMeta = saveUploadedFile(
-      { fileName: attachmentName, dataUrl: attachmentDataUrl },
-      attachmentUrl
-    );
-
     const nextSeq = getNextCreatedSeq();
     const fallbackCount = db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt;
     const seqNumber = nextSeq ?? (1052 + fallbackCount);
     const id = `AQ-${seqNumber}`;
+
+    const fileMeta = saveUploadedFile(
+      { fileName: attachmentName, dataUrl: attachmentDataUrl },
+      attachmentUrl,
+      { id, title }
+    );
+
     const t = nowTime();
     const cleanProduct = String(product).trim();
     const cleanArea = String(area).trim();
@@ -592,47 +735,7 @@ app.post("/api/tickets", (req, res) => {
       timeline: [{ time: t, title: "Report submitted", detail: `${user.name} reported this issue.` }]
     };
 
-    if (hasCreatedSeqColumn()) {
-      db.prepare(`
-        INSERT INTO tickets (
-          id, created_seq, title, product, area_name, area, severity, status, age_hours,
-          description, steps, expected, actual, environment,
-          attachment_name, attachment_url, attachment_mime, attachment_data_url,
-          reported_by, reporter_email, assigned_to, resolution_summary, how_verified,
-          release_version, fix_instructions, confirmed_by_reporter, updated_at,
-          activities_json, timeline_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        ticket.id, ticket.createdSeq, ticket.title, ticket.product, ticket.areaName, ticket.area,
-        ticket.severity, ticket.status, ticket.ageHours, ticket.description, ticket.steps,
-        ticket.expected, ticket.actual, ticket.environment, ticket.attachmentName,
-        ticket.attachmentUrl, ticket.attachmentMime, ticket.attachmentDataUrl,
-        ticket.reportedBy, ticket.reporterEmail, ticket.assignedTo, ticket.resolutionSummary,
-        ticket.howVerified, ticket.releaseVersion, ticket.fixInstructions,
-        ticket.confirmedByReporter, ticket.updatedAt,
-        JSON.stringify(ticket.activities), JSON.stringify(ticket.timeline)
-      );
-    } else {
-      db.prepare(`
-        INSERT INTO tickets (
-          id, title, product, area_name, area, severity, status, age_hours,
-          description, steps, expected, actual, environment,
-          attachment_name, attachment_url, attachment_mime, attachment_data_url,
-          reported_by, reporter_email, assigned_to, resolution_summary, how_verified,
-          release_version, fix_instructions, confirmed_by_reporter, updated_at,
-          activities_json, timeline_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(
-        ticket.id, ticket.title, ticket.product, ticket.areaName, ticket.area,
-        ticket.severity, ticket.status, ticket.ageHours, ticket.description, ticket.steps,
-        ticket.expected, ticket.actual, ticket.environment, ticket.attachmentName,
-        ticket.attachmentUrl, ticket.attachmentMime, ticket.attachmentDataUrl,
-        ticket.reportedBy, ticket.reporterEmail, ticket.assignedTo, ticket.resolutionSummary,
-        ticket.howVerified, ticket.releaseVersion, ticket.fixInstructions,
-        ticket.confirmedByReporter, ticket.updatedAt,
-        JSON.stringify(ticket.activities), JSON.stringify(ticket.timeline)
-      );
-    }
+    insertTicketRow(ticket);
 
     const savedRow = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id);
     return res.status(201).json({ ticket: mapTicketRow(savedRow) });
