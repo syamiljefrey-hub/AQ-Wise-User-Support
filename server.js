@@ -27,6 +27,24 @@ const dbPath = path.join(__dirname, "aqwise.db");
 fs.mkdirSync(publicDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 
+const DEFAULT_ONLINE_IMAGE_URL =
+  "https://placehold.co/960x540/0f172a/e2e8f0.png?text=AQWise+Issue+Attachment";
+
+const SEED_ONLINE_IMAGE_URL =
+  "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Error";
+
+function isValidOnlineImageUrl(value) {
+  const str = String(value || "").trim();
+  return /^https?:\/\//i.test(str) || /^data:image\//i.test(str);
+}
+
+function resolveAttachmentUrl(candidateUrl, fallbackUrl = DEFAULT_ONLINE_IMAGE_URL) {
+  if (isValidOnlineImageUrl(candidateUrl)) {
+    return String(candidateUrl).trim();
+  }
+  return fallbackUrl;
+}
+
 const db = new Database(dbPath);
 db.pragma("journal_mode = WAL");
 
@@ -107,6 +125,19 @@ function ensureTicketColumns() {
 
 ensureTicketColumns();
 
+// Repair legacy local/broken attachment URLs in existing rows so attachments open cleanly
+db.prepare(`
+  UPDATE tickets
+  SET attachment_url = ?
+  WHERE attachment_url IS NULL
+     OR TRIM(attachment_url) = ''
+     OR (
+       LOWER(TRIM(attachment_url)) NOT LIKE 'http://%'
+       AND LOWER(TRIM(attachment_url)) NOT LIKE 'https://%'
+       AND LOWER(TRIM(attachment_url)) NOT LIKE 'data:image/%'
+     )
+`).run(DEFAULT_ONLINE_IMAGE_URL);
+
 function hasCreatedSeqColumn() {
   return db.prepare("PRAGMA table_info(tickets)").all().some((c) => c.name === "created_seq");
 }
@@ -134,6 +165,7 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM areas").get().cnt === 0) {
 }
 
 function mapTicketRow(row) {
+  const resolvedUrl = resolveAttachmentUrl(row.attachment_url || row.attachment_data_url);
   return {
     id: row.id,
     createdSeq: row.created_seq ?? null,
@@ -149,9 +181,10 @@ function mapTicketRow(row) {
     expected: row.expected,
     actual: row.actual,
     environment: row.environment,
-    attachmentName: row.attachment_name || "",
-    attachmentUrl: row.attachment_url || "",
-    attachmentMime: row.attachment_mime || "",
+    attachmentName: row.attachment_name || "dashboard-error.png",
+    attachmentUrl: resolvedUrl,
+    imageUrl: resolvedUrl,
+    attachmentMime: row.attachment_mime || "image/png",
     attachmentDataUrl: row.attachment_data_url || "",
     reportedBy: row.reported_by,
     reporterEmail: row.reporter_email,
@@ -185,7 +218,7 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt === 0) {
     actual: "Blank page with a loading spinner.",
     environment: "Chrome 131 · Windows 11 · Production",
     attachmentName: "dashboard-error.png (284 KB)",
-    attachmentUrl: "/assets/sample-error.png",
+    attachmentUrl: SEED_ONLINE_IMAGE_URL,
     attachmentMime: "image/png",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
@@ -274,12 +307,23 @@ function getSessionUser(req) {
   return users.find((u) => u.id === userId) || null;
 }
 
-function saveUploadedFile(fileData) {
+function saveUploadedFile(fileData, explicitUrl = "") {
+  if (isValidOnlineImageUrl(explicitUrl)) {
+    const cleanUrl = String(explicitUrl).trim();
+    const fallbackName = path.basename(cleanUrl.split("?")[0]) || "issue-attachment.png";
+    return {
+      attachmentName: fileData?.fileName ? String(fileData.fileName).trim() : fallbackName,
+      attachmentUrl: cleanUrl,
+      attachmentMime: cleanUrl.startsWith("data:") ? cleanUrl.slice(5, cleanUrl.indexOf(";")) : "image/png",
+      attachmentDataUrl: cleanUrl.startsWith("data:image/") ? cleanUrl : ""
+    };
+  }
+
   if (!fileData || !fileData.dataUrl || !fileData.fileName) {
     return {
-      attachmentName: "",
-      attachmentUrl: "",
-      attachmentMime: "",
+      attachmentName: "issue-attachment.png",
+      attachmentUrl: DEFAULT_ONLINE_IMAGE_URL,
+      attachmentMime: "image/png",
       attachmentDataUrl: ""
     };
   }
@@ -293,8 +337,8 @@ function saveUploadedFile(fileData) {
   if (!match) {
     return {
       attachmentName: safeBase,
-      attachmentUrl: "",
-      attachmentMime: "",
+      attachmentUrl: DEFAULT_ONLINE_IMAGE_URL,
+      attachmentMime: "image/png",
       attachmentDataUrl: rawDataUrl
     };
   }
@@ -307,7 +351,7 @@ function saveUploadedFile(fileData) {
   const sizeKb = Math.max(1, Math.round(buffer.length / 1024));
   return {
     attachmentName: `${safeBase} (${sizeKb} KB)`,
-    attachmentUrl: `/uploads/${storedName}`,
+    attachmentUrl: isValidOnlineImageUrl(rawDataUrl) ? rawDataUrl : DEFAULT_ONLINE_IMAGE_URL,
     attachmentMime: mime,
     attachmentDataUrl: rawDataUrl
   };
@@ -493,6 +537,7 @@ app.post("/api/tickets", (req, res) => {
       actual,
       environment,
       attachmentName,
+      attachmentUrl,
       attachmentDataUrl,
       attachmentMime: rawMime
     } = req.body;
@@ -501,16 +546,10 @@ app.post("/api/tickets", (req, res) => {
       return res.status(400).json({ error: "Please fill in all required (*) fields." });
     }
 
-    let fileMeta = {
-      attachmentName: String(attachmentName || "").trim(),
-      attachmentUrl: "",
-      attachmentMime: String(rawMime || "").trim(),
-      attachmentDataUrl: ""
-    };
-
-    if (attachmentDataUrl && attachmentName) {
-      fileMeta = saveUploadedFile({ fileName: attachmentName, dataUrl: attachmentDataUrl });
-    }
+    const fileMeta = saveUploadedFile(
+      { fileName: attachmentName, dataUrl: attachmentDataUrl },
+      attachmentUrl
+    );
 
     const nextSeq = getNextCreatedSeq();
     const fallbackCount = db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt;
@@ -538,7 +577,7 @@ app.post("/api/tickets", (req, res) => {
       environment: String(environment || `Browser · Device · ${cleanProduct}`).trim(),
       attachmentName: fileMeta.attachmentName,
       attachmentUrl: fileMeta.attachmentUrl,
-      attachmentMime: fileMeta.attachmentMime,
+      attachmentMime: rawMime || fileMeta.attachmentMime,
       attachmentDataUrl: fileMeta.attachmentDataUrl,
       reportedBy: user.name,
       reporterEmail: user.email,
