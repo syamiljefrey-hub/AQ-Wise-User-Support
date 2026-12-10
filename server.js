@@ -27,6 +27,14 @@ const dbPath = path.join(__dirname, "aqwise.db");
 fs.mkdirSync(publicDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 
+const PICTURE_URLS = [
+  "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Spinner",
+  "https://placehold.co/960x540/31102f/f472b6.png?text=AQ-1049%3A+Notification+Queue+Delay",
+  "https://placehold.co/960x540/172554/93c5fd.png?text=AQ-1050%3A+Monthly+CSV+Blank+Column",
+  "https://placehold.co/960x540/064e3b/6ee7b7.png?text=AQ-1051%3A+Badge+Layout+Overlap",
+  "https://placehold.co/960x540/451a03/fcd34d.png?text=AQ-1052%3A+Realtime+Chart+Sync"
+];
+
 const INITIAL_TICKETS = [
   {
     id: "AQ-1048",
@@ -44,8 +52,7 @@ const INITIAL_TICKETS = [
     actual: "Blank page with a loading spinner.",
     environment: "Chrome 131 · Windows 11 · Production",
     attachmentName: "sensor-dashboard-spinner.png (284 KB)",
-    attachmentUrl:
-      "https://placehold.co/960x540/1e293b/38bdf8.png?text=AQ-1048%3A+Sensor+Dashboard+Spinner",
+    attachmentUrl: PICTURE_URLS[0],
     attachmentMime: "image/png",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
@@ -81,8 +88,7 @@ const INITIAL_TICKETS = [
     actual: "Email queue stalls and delivers 25 minutes late.",
     environment: "AQWise Worker · Production",
     attachmentName: "notification-queue-latency.png (196 KB)",
-    attachmentUrl:
-      "https://placehold.co/960x540/31102f/f472b6.png?text=AQ-1049%3A+Notification+Queue+Delay",
+    attachmentUrl: PICTURE_URLS[1],
     attachmentMime: "image/png",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
@@ -115,8 +121,7 @@ const INITIAL_TICKETS = [
     actual: "Average AQI cells are blank across all rows.",
     environment: "Edge 131 · Windows 11 · Staging",
     attachmentName: "monthly-csv-blank-column.png (212 KB)",
-    attachmentUrl:
-      "https://placehold.co/960x540/172554/93c5fd.png?text=AQ-1050%3A+Monthly+CSV+Blank+Column",
+    attachmentUrl: PICTURE_URLS[2],
     attachmentMime: "image/png",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
@@ -149,8 +154,7 @@ const INITIAL_TICKETS = [
     actual: "Badge overlaps the last two words of the ticket title.",
     environment: "Chrome 131 · 1366x768 · Production",
     attachmentName: "sidebar-badge-overlap-1366.png (164 KB)",
-    attachmentUrl:
-      "https://placehold.co/960x540/064e3b/6ee7b7.png?text=AQ-1051%3A+Badge+Layout+Overlap",
+    attachmentUrl: PICTURE_URLS[3],
     attachmentMime: "image/png",
     attachmentDataUrl: "",
     reportedBy: "Maya Chen",
@@ -184,7 +188,9 @@ function slugifyFileName(text, fallback = "issue-attachment") {
   return `${clean || fallback}.png`;
 }
 
-function buildTicketOnlineImageUrl(id, title) {
+function buildTicketOnlineImageUrl(id, title, index = 0) {
+  const preset = PICTURE_URLS[index % PICTURE_URLS.length];
+  if (preset && id && String(id).startsWith("AQ-104")) return preset;
   const label = encodeURIComponent(`${id}: ${String(title || "Issue Attachment").slice(0, 42)}`);
   return `https://placehold.co/960x540/0f172a/e2e8f0.png?text=${label}`;
 }
@@ -194,20 +200,26 @@ function isValidOnlineImageUrl(value) {
   return /^https?:\/\//i.test(str) || /^data:image\//i.test(str);
 }
 
-function resolveAttachmentMeta(row) {
+function resolveAttachmentMeta(row, index = 0) {
   const seeded = SEED_BY_ID.get(row.id);
   const rawUrl = String(row.attachment_url || row.attachment_data_url || "").trim();
-  const isGenericFallback = rawUrl.includes("text=AQWise+Issue+Attachment");
+  const isBlobOrGeneric =
+    rawUrl.startsWith("blob:") ||
+    rawUrl.includes("text=AQWise+Issue+Attachment");
 
   let attachmentUrl = rawUrl;
-  if (!isValidOnlineImageUrl(attachmentUrl) || isGenericFallback) {
+  if (!isValidOnlineImageUrl(attachmentUrl) || isBlobOrGeneric) {
     attachmentUrl = seeded
       ? seeded.attachmentUrl
-      : buildTicketOnlineImageUrl(row.id, row.title);
+      : buildTicketOnlineImageUrl(row.id, row.title, index);
   }
 
   let attachmentName = String(row.attachment_name || "").trim();
-  if (!attachmentName || attachmentName === "dashboard-error.png" || attachmentName === "issue-attachment.png") {
+  if (
+    !attachmentName ||
+    attachmentName === "dashboard-error.png" ||
+    attachmentName === "issue-attachment.png"
+  ) {
     attachmentName = seeded
       ? seeded.attachmentName
       : `${String(row.id || "issue").toLowerCase()}-${slugifyFileName(row.title)}`;
@@ -370,27 +382,27 @@ function insertTicketRow(ticket) {
   }
 }
 
-// Seed distinct initial tickets if database is empty, or ensure distinct seed tickets exist
 if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt <= 1) {
   for (const seed of INITIAL_TICKETS) {
     insertTicketRow(seed);
   }
 }
 
-// Repair existing rows so every ticket has its own distinct attachment name and online image URL
-const existingRows = db.prepare("SELECT id, title, attachment_name, attachment_url, attachment_data_url FROM tickets").all();
+const existingRows = db
+  .prepare("SELECT id, title, attachment_name, attachment_url, attachment_data_url FROM tickets")
+  .all();
 const updateAttachmentStmt = db.prepare(
   "UPDATE tickets SET attachment_name = ?, attachment_url = ? WHERE id = ?"
 );
-for (const row of existingRows) {
-  const resolved = resolveAttachmentMeta(row);
+existingRows.forEach((row, idx) => {
+  const resolved = resolveAttachmentMeta(row, idx);
   if (resolved.attachmentName !== row.attachment_name || resolved.attachmentUrl !== row.attachment_url) {
     updateAttachmentStmt.run(resolved.attachmentName, resolved.attachmentUrl, row.id);
   }
-}
+});
 
-function mapTicketRow(row) {
-  const { attachmentName, attachmentUrl } = resolveAttachmentMeta(row);
+function mapTicketRow(row, index = 0) {
+  const { attachmentName, attachmentUrl } = resolveAttachmentMeta(row, index);
   return {
     id: row.id,
     createdSeq: row.created_seq ?? null,
@@ -448,7 +460,11 @@ function getSessionUser(req) {
 
 function saveUploadedFile(fileData, explicitUrl = "", ticketMeta = {}) {
   const uniqueFallbackName = `${String(ticketMeta.id || "issue").toLowerCase()}-${slugifyFileName(ticketMeta.title)}`;
-  const uniqueFallbackUrl = buildTicketOnlineImageUrl(ticketMeta.id || "AQ-NEW", ticketMeta.title);
+  const uniqueFallbackUrl = buildTicketOnlineImageUrl(
+    ticketMeta.id || "AQ-NEW",
+    ticketMeta.title,
+    ticketMeta.index || 0
+  );
 
   if (isValidOnlineImageUrl(explicitUrl)) {
     const cleanUrl = String(explicitUrl).trim();
@@ -619,7 +635,7 @@ app.get("/api/tickets", (req, res) => {
   const { search = "", severity = "", assignee = "", view = "queue" } = req.query;
   const q = String(search).trim().toLowerCase();
 
-  const all = db.prepare("SELECT * FROM tickets").all().map(mapTicketRow);
+  const all = db.prepare("SELECT * FROM tickets").all().map((row, idx) => mapTicketRow(row, idx));
   let list = [...all].sort((a, b) => {
     const rA = sevRank[a.severity] ?? 99;
     const rB = sevRank[b.severity] ?? 99;
@@ -659,7 +675,7 @@ app.get("/api/tickets", (req, res) => {
 app.get("/api/tickets/:id", (req, res) => {
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
-  res.json({ ticket: mapTicketRow(row) });
+  res.json({ ticket: mapTicketRow(row, 0) });
 });
 
 app.post("/api/tickets", (req, res) => {
@@ -695,7 +711,7 @@ app.post("/api/tickets", (req, res) => {
     const fileMeta = saveUploadedFile(
       { fileName: attachmentName, dataUrl: attachmentDataUrl },
       attachmentUrl,
-      { id, title }
+      { id, title, index: fallbackCount }
     );
 
     const t = nowTime();
@@ -738,7 +754,7 @@ app.post("/api/tickets", (req, res) => {
     insertTicketRow(ticket);
 
     const savedRow = db.prepare("SELECT * FROM tickets WHERE id = ?").get(id);
-    return res.status(201).json({ ticket: mapTicketRow(savedRow) });
+    return res.status(201).json({ ticket: mapTicketRow(savedRow, fallbackCount) });
   } catch (err) {
     console.error("Error creating ticket:", err);
     return res.status(500).json({ error: err.message || "Failed to save ticket." });
@@ -752,7 +768,7 @@ app.post("/api/tickets/:id/claim", (req, res) => {
 
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
-  const ticket = mapTicketRow(row);
+  const ticket = mapTicketRow(row, 0);
 
   const t = nowTime();
   ticket.assignedTo = user.name;
@@ -776,7 +792,7 @@ app.post("/api/tickets/:id/updates", (req, res) => {
 
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
-  const ticket = mapTicketRow(row);
+  const ticket = mapTicketRow(row, 0);
 
   const message = String(req.body.message || "").trim();
   if (!message) return res.status(400).json({ error: "Please enter an update message." });
@@ -803,7 +819,7 @@ app.post("/api/tickets/:id/resolve", (req, res) => {
 
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
-  const ticket = mapTicketRow(row);
+  const ticket = mapTicketRow(row, 0);
 
   const { resolutionSummary, howVerified, releaseVersion, fixInstructions } = req.body;
   if (!resolutionSummary || !howVerified || !fixInstructions) {
@@ -840,7 +856,7 @@ app.post("/api/tickets/:id/resolve", (req, res) => {
 app.post("/api/tickets/:id/feedback", (req, res) => {
   const row = db.prepare("SELECT * FROM tickets WHERE id = ?").get(req.params.id);
   if (!row) return res.status(404).json({ error: "Ticket not found." });
-  const ticket = mapTicketRow(row);
+  const ticket = mapTicketRow(row, 0);
 
   const t = nowTime();
   if (req.body.action === "confirm") {
