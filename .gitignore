@@ -1,8 +1,7 @@
 ﻿node_modules/
-.env
 aqwise.db
 aqwise.db-wal
 aqwise.db-shm
-old-backup/
 public/uploads/*
 !public/uploads/.gitkeep
+.env
