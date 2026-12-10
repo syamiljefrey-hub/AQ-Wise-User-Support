@@ -28,7 +28,7 @@ fs.mkdirSync(publicDir, { recursive: true });
 fs.mkdirSync(uploadsDir, { recursive: true });
 
 const PICTURE_URLS = [
-  "/uploads/Gemini_Generated_Image_n63xr4n63x.jpeg",
+  "/uploads/Gemini_Generated_Image_n63xr4n63xr4n63x.jpeg",
   "/uploads/Gemini_Generated_Image_kbzpc8kbzpc8kbzp.jpeg",
   "/uploads/Gemini_Generated_Image_saxap2saxap2saxa.jpeg",
   "/uploads/Gemini_Generated_Image_kfaq7xkfaq7xkfaq.jpeg",
@@ -51,7 +51,7 @@ const INITIAL_TICKETS = [
     expected: "Live readings and charts load.",
     actual: "Blank page with a loading spinner.",
     environment: "Chrome 131 · Windows 11 · Production",
-    attachmentName: "Gemini_Generated_Image_n63xr4n63x.jpeg",
+    attachmentName: "Gemini_Generated_Image_n63xr4n63xr4n63x.jpeg",
     attachmentUrl: PICTURE_URLS[0],
     attachmentMime: "image/jpeg",
     attachmentDataUrl: "",
@@ -217,7 +217,7 @@ function resolveAttachmentMeta(row, index = 0) {
     /gemini\.google\.com/i.test(rawUrl);
 
   let attachmentUrl = rawUrl;
-  if (!isValidOnlineImageUrl(attachmentUrl) || isBlobOrPlaceholder) {
+  if (!isValidOnlineImageUrl(attachmentUrl) || isBlobOrPlaceholder || seeded) {
     attachmentUrl = seeded ? seeded.attachmentUrl : getTicketPictureUrl(row.id, index);
   }
 
@@ -226,7 +226,8 @@ function resolveAttachmentMeta(row, index = 0) {
     !attachmentName ||
     attachmentName === "dashboard-error.png" ||
     attachmentName === "issue-attachment.png" ||
-    /placeholder/i.test(attachmentName)
+    /placeholder/i.test(attachmentName) ||
+    seeded
   ) {
     attachmentName = seeded
       ? seeded.attachmentName
@@ -380,7 +381,7 @@ function insertTicketRow(ticket) {
         @attachmentName, @attachmentUrl, @attachmentMime, @attachmentDataUrl,
         @reportedBy, @reporterEmail, @assignedTo, @resolutionSummary, @howVerified,
         @releaseVersion, @fixInstructions, @confirmedByReporter, @updatedAt,
-        @activitiesJson, @timelineJson
+        @activitiesJson, @timeline_json
       )
     `).run({
       ...ticket,
@@ -396,7 +397,7 @@ if (db.prepare("SELECT COUNT(*) AS cnt FROM tickets").get().cnt <= 1) {
   }
 }
 
-// Repair existing rows that have blob:, placehold.co, gemini.google.com, or invalid URLs
+// Overwrite seeded / placeholder rows in SQLite with /uploads/*.jpeg
 const existingRows = db
   .prepare("SELECT id, title, attachment_name, attachment_url, attachment_data_url FROM tickets")
   .all();
