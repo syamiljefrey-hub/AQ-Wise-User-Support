@@ -705,131 +705,90 @@ app.post("/api/tickets", requireAuth, async (req, res) => {
   }
 });
 
-app.patch("/api/tickets/:id", requireAuth, async (req, res) => {
+app.get("/api/tickets", requireAuth, async (req, res) => {
   try {
-    const ticketId = req.params.id;
-    const body = req.body || {};
-
-    const { data: existing, error: fetchErr } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("tickets")
       .select("*")
-      .eq("id", ticketId)
-      .maybeSingle();
+      .order("created_seq", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false });
 
-    if (fetchErr) {
-      return res.status(500).json({ error: fetchErr.message });
-    }
-    if (!existing) {
-      return res.status(404).json({ error: "Ticket not found." });
+    if (error) {
+      return res.status(500).json({ error: error.message });
     }
 
-    const nowTime = formatTimeLabel();
-    const activities = parseArrayField(existing.activities_json, []);
-    const timeline = parseArrayField(existing.timeline_json, []);
+    const allTickets = (data || []).map(normalizeTicketRow);
 
-    const updates = {
-      updated_at: formatUpdatedLabel(),
+    const stats = {
+      total: allTickets.length,
+      openTickets: allTickets.filter((t) => t.status === "Open").length,
+      open: allTickets.filter((t) => t.status === "Open").length,
+      inProgress: allTickets.filter((t) => t.status === "In progress").length,
+      resolved: allTickets.filter((t) => t.status === "Resolved").length,
+      critical: allTickets.filter(
+        (t) => t.severity === "Critical" && t.status !== "Resolved"
+      ).length,
+      unassigned: allTickets.filter(
+        (t) => !t.assignedTo && t.status !== "Resolved"
+      ).length,
+      myAssigned: allTickets.filter((t) => t.assignedTo === req.user.name).length,
     };
 
-    if (typeof body.assignedTo === "string" || body.assignedTo === null) {
-      updates.assigned_to = body.assignedTo;
+    // Optional filtering if query params are passed
+    let filtered = [...allTickets];
+    const view = String(req.query.view || "").toLowerCase();
+    const severity = String(
+      req.query.severity || req.query.priority || ""
+    ).trim();
+    const assignee = String(req.query.assignee || "").trim();
+    const q = String(req.query.q || req.query.search || "")
+      .trim()
+      .toLowerCase();
+
+    if (view === "mine") {
+      filtered = filtered.filter((t) => t.assignedTo === req.user.name);
+    } else if (view === "unassigned") {
+      filtered = filtered.filter((t) => !t.assignedTo);
+    } else if (view === "resolved") {
+      filtered = filtered.filter((t) => t.status === "Resolved");
     }
 
-    if (typeof body.status === "string" && body.status.trim()) {
-      updates.status = body.status.trim();
+    if (severity && severity.toLowerCase() !== "all") {
+      filtered = filtered.filter(
+        (t) => t.severity.toLowerCase() === severity.toLowerCase()
+      );
     }
 
-    if (typeof body.resolutionSummary === "string") {
-      updates.resolution_summary = body.resolutionSummary.trim();
-    }
-
-    if (typeof body.howVerified === "string") {
-      updates.how_verified = body.howVerified.trim();
-    }
-
-    if (typeof body.releaseVersion === "string" && body.releaseVersion.trim()) {
-      updates.release_version = body.releaseVersion.trim();
-    }
-
-    if (typeof body.fixInstructions === "string") {
-      updates.fix_instructions = body.fixInstructions.trim();
-    }
-
-    if (typeof body.confirmedByReporter === "boolean") {
-      updates.confirmed_by_reporter = body.confirmedByReporter;
-      if (body.confirmedByReporter) {
-        timeline.unshift({
-          time: nowTime,
-          title: "Fix confirmed by reporter",
-          detail: `${req.user.name} confirmed the fix works as expected.`,
-        });
+    if (assignee && assignee.toLowerCase() !== "all") {
+      if (assignee.toLowerCase() === "unassigned") {
+        filtered = filtered.filter((t) => !t.assignedTo);
+      } else if (assignee.toLowerCase() === "me") {
+        filtered = filtered.filter((t) => t.assignedTo === req.user.name);
+      } else {
+        filtered = filtered.filter(
+          (t) =>
+            (t.assignedTo || "").toLowerCase() === assignee.toLowerCase()
+        );
       }
     }
 
-    if (body.action === "claim") {
-      updates.assigned_to = req.user.name;
-      updates.status = "In progress";
-      timeline.unshift({
-        time: nowTime,
-        title: "Assigned & in progress",
-        detail: `${req.user.name} claimed and started working on this ticket.`,
-      });
-    } else if (body.action === "resolve") {
-      updates.assigned_to = existing.assigned_to || req.user.name;
-      updates.status = "Resolved";
-      timeline.unshift({
-        time: nowTime,
-        title: `Resolved by ${req.user.name}`,
-        detail:
-          updates.resolution_summary ||
-          `Marked as resolved in ${updates.release_version || existing.release_version}.`,
-      });
-    } else if (typeof body.comment === "string" && body.comment.trim()) {
-      activities.push({
-        author: req.user.name,
-        time: nowTime,
-        text: body.comment.trim(),
-      });
-      timeline.unshift({
-        time: nowTime,
-        title: `Update by ${req.user.name}`,
-        detail: body.comment.trim(),
-      });
+    if (q) {
+      filtered = filtered.filter(
+        (t) =>
+          t.id.toLowerCase().includes(q) ||
+          t.title.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.area.toLowerCase().includes(q)
+      );
     }
 
-    updates.activities_json = activities;
-    updates.timeline_json = timeline;
-
-    const { data: updated, error: updateErr } = await supabaseAdmin
-      .from("tickets")
-      .update(updates)
-      .eq("id", ticketId)
-      .select("*")
-      .single();
-
-    if (updateErr) {
-      return res.status(500).json({ error: updateErr.message });
-    }
-
-    return res.json({ ticket: normalizeTicketRow(updated) });
+    return res.json({
+      tickets: filtered,
+      allTickets,
+      stats,
+    });
   } catch (err) {
-    console.error("Update ticket error:", err);
-    return res.status(500).json({ error: "Failed to update ticket." });
+    console.error("List tickets error:", err);
+    return res.status(500).json({ error: "Failed to fetch tickets." });
   }
-});
-
-// Fallback SPA / index.html serving if present
-app.get("/{*splat}", (req, res) => {
-  if (req.path.startsWith("/api/")) {
-    return res.status(404).json({ error: "API route not found." });
-  }
-  const indexHtml = path.join(publicDir, "index.html");
-  if (fs.existsSync(indexHtml)) {
-    return res.sendFile(indexHtml);
-  }
-  return res.status(200).send("AQWise Issue Desk server is running.");
-});
-
-app.listen(PORT, () => {
-  console.log(`AQWise Issue Desk running on port ${PORT} with Supabase`);
 });
