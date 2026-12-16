@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -70,7 +71,7 @@
     };
 
     function isDev() {
-      return state.user && state.user.role === "Developer";
+      return Boolean(state.user && state.user.role === "Developer");
     }
 
     function defaultRouteForUser() {
@@ -86,9 +87,10 @@
     }
 
     function formatAge(h) {
-      if (h < 1) return "Just now";
-      if (h < 24) return `${Math.round(h)}h`;
-      return `${Math.round(h / 24)}d`;
+      const num = Number(h ?? 0);
+      if (num < 1) return "Just now";
+      if (num < 24) return `${Math.round(num)}h`;
+      return `${Math.round(num / 24)}d`;
     }
 
     function detectDeviceEnvironment(selectedProduct = "") {
@@ -166,9 +168,22 @@
       document.getElementById("attachment-modal").classList.remove("open");
     });
 
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      if (options.body && !(options.body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+      }
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
     async function refreshCatalog() {
-      const res = await fetch("/api/catalog");
-      const data = await res.json();
+      const data = await api("/api/catalog");
       state.products = data.products || [];
       state.areas = data.areas || [];
       renderSpaProductsList();
@@ -194,15 +209,16 @@
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-spa-prod-save");
           const val = box.querySelector(`[data-spa-prod-val="${id}"]`).value;
-          const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: val })
-          });
-          if (res.ok) {
+          try {
+            await api(`/api/products/${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              body: JSON.stringify({ name: val })
+            });
             await refreshCatalog();
             syncCatalogDropdowns(val, "");
             setBanner("Product list updated.");
+          } catch (err) {
+            setBanner(err.message, true);
           }
         });
       });
@@ -210,11 +226,13 @@
       box.querySelectorAll("[data-spa-prod-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-spa-prod-del");
-          const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
-          if (res.ok) {
+          try {
+            await api(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
             await refreshCatalog();
             syncCatalogDropdowns("", "");
             setBanner("Product removed.");
+          } catch (err) {
+            setBanner(err.message, true);
           }
         });
       });
@@ -239,15 +257,16 @@
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-spa-area-save");
           const val = box.querySelector(`[data-spa-area-val="${id}"]`).value;
-          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: val })
-          });
-          if (res.ok) {
+          try {
+            await api(`/api/areas/${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              body: JSON.stringify({ name: val })
+            });
             await refreshCatalog();
             syncCatalogDropdowns("", val);
             setBanner("Area list updated.");
+          } catch (err) {
+            setBanner(err.message, true);
           }
         });
       });
@@ -255,11 +274,13 @@
       box.querySelectorAll("[data-spa-area-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-spa-area-del");
-          const res = await fetch(`/api/areas/${encodeURIComponent(id)}`, { method: "DELETE" });
-          if (res.ok) {
+          try {
+            await api(`/api/areas/${encodeURIComponent(id)}`, { method: "DELETE" });
             await refreshCatalog();
             syncCatalogDropdowns("", "");
             setBanner("Area removed.");
+          } catch (err) {
+            setBanner(err.message, true);
           }
         });
       });
@@ -302,17 +323,18 @@
     document.getElementById("spa-add-product-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("spa-new-product-input");
-      const res = await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: input.value })
-      });
-      if (res.ok) {
+      try {
+        await api("/api/products", {
+          method: "POST",
+          body: JSON.stringify({ name: input.value })
+        });
         const added = input.value.trim();
         input.value = "";
         await refreshCatalog();
         syncCatalogDropdowns(added, "");
         setBanner("Product added.");
+      } catch (err) {
+        setBanner(err.message, true);
       }
     });
 
@@ -323,17 +345,18 @@
     document.getElementById("spa-add-area-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("spa-new-area-input");
-      const res = await fetch("/api/areas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: input.value })
-      });
-      if (res.ok) {
+      try {
+        await api("/api/areas", {
+          method: "POST",
+          body: JSON.stringify({ name: input.value })
+        });
         const added = input.value.trim();
         input.value = "";
         await refreshCatalog();
         syncCatalogDropdowns("", added);
         setBanner("Area added.");
+      } catch (err) {
+        setBanner(err.message, true);
       }
     });
 
@@ -347,20 +370,6 @@
       state.reopenBoxOpen = false;
       render();
     });
-
-    async function api(url, options = {}) {
-      const headers = { ...(options.headers || {}) };
-      if (state.token) headers.Authorization = `Bearer ${state.token}`;
-      if (options.body && !(options.body instanceof FormData)) {
-        headers["Content-Type"] = "application/json";
-      }
-      const res = await fetch(url, { ...options, headers });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
-      }
-      return data;
-    }
 
     function setBanner(msg, isError = false) {
       state.banner = msg;
@@ -401,7 +410,7 @@
                 </div>
               </div>
             </div>
-            <div class="auth-footer-note">Interactive Prototype (No DB Yet) &middot; Role-Based Workspaces</div>
+            <div class="auth-footer-note">Supabase Auth, PostgreSQL &amp; Storage &middot; Role-Based Workspaces</div>
           </aside>
 
           <main class="auth-right">
@@ -443,12 +452,12 @@
                 ` : ""}
                 <div class="field">
                   <label for="f-pass">Password</label>
-                  <input id="f-pass" type="password" required ${isRegister ? 'minlength="8"' : ""} placeholder="Enter password" />
+                  <input id="f-pass" type="password" required ${isRegister ? 'minlength="6"' : ""} placeholder="Enter password" />
                 </div>
                 ${isRegister ? `
                   <div class="field">
                     <label for="f-pass2">Confirm password</label>
-                    <input id="f-pass2" type="password" required minlength="8" placeholder="Re-enter password" />
+                    <input id="f-pass2" type="password" required minlength="6" placeholder="Re-enter password" />
                   </div>
                 ` : `
                   <div class="row-between">
@@ -501,20 +510,31 @@
       document.getElementById("auth-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
+          if (isRegister) {
+            const p1 = document.getElementById("f-pass").value;
+            const p2 = document.getElementById("f-pass2").value;
+            if (p1 !== p2) {
+              setBanner("Passwords do not match.", true);
+              return;
+            }
+          }
           const endpoint = isRegister ? "/api/auth/register" : "/api/auth/login";
           const payload = isRegister
             ? {
                 name: document.getElementById("f-name").value,
                 email: document.getElementById("f-email").value,
                 role: document.getElementById("f-role").value,
-                password: document.getElementById("f-pass").value,
-                confirmPassword: document.getElementById("f-pass2").value
+                password: document.getElementById("f-pass").value
               }
             : {
                 email: document.getElementById("f-email").value,
                 password: document.getElementById("f-pass").value
               };
           const data = await api(endpoint, { method: "POST", body: JSON.stringify(payload) });
+          if (!data.token) {
+            setBanner("Account created. Check your email to confirm before logging in.");
+            return;
+          }
           state.token = data.token;
           state.user = data.user;
           localStorage.setItem("aqwise_token", data.token);
@@ -655,19 +675,21 @@
         assignee: "all"
       });
       const data = await api(`/api/tickets?${qs.toString()}`);
-      const allTickets = data.tickets || [];
-      const myTickets = allTickets.filter((t) => t.reportedBy === state.user.name);
+      const allTickets = data.allTickets || data.tickets || [];
+      const filteredTickets = data.tickets || allTickets;
+      const myAllTickets = allTickets.filter((t) => t.reportedBy === state.user.name);
+      const myFilteredTickets = filteredTickets.filter((t) => t.reportedBy === state.user.name);
       const list =
         mode === "staff_resolved"
-          ? myTickets.filter((t) => t.status === "Resolved")
-          : myTickets;
+          ? myFilteredTickets.filter((t) => t.status === "Resolved")
+          : myFilteredTickets;
 
-      const openCount = myTickets.filter((t) => t.status !== "Resolved").length;
-      const inProgressCount = myTickets.filter((t) => t.status === "In progress").length;
-      const awaitingConfirmCount = myTickets.filter(
+      const openCount = myAllTickets.filter((t) => t.status !== "Resolved").length;
+      const inProgressCount = myAllTickets.filter((t) => t.status === "In progress").length;
+      const awaitingConfirmCount = myAllTickets.filter(
         (t) => t.status === "Resolved" && !t.confirmedByReporter
       ).length;
-      const confirmedDoneCount = myTickets.filter(
+      const confirmedDoneCount = myAllTickets.filter(
         (t) => t.status === "Resolved" && t.confirmedByReporter
       ).length;
 
@@ -953,12 +975,15 @@
       document.getElementById("new-report-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
+          const prodName = document.getElementById("r-product").value;
+          const areaName = document.getElementById("r-area").value;
           const res = await api("/api/tickets", {
             method: "POST",
             body: JSON.stringify({
               title: document.getElementById("r-title").value,
-              product: document.getElementById("r-product").value,
-              area: document.getElementById("r-area").value,
+              product: prodName,
+              areaName: areaName,
+              area: `${areaName} · ${prodName}`,
               severity: document.getElementById("r-sev").value,
               description: document.getElementById("r-desc").value,
               steps: document.getElementById("r-steps").value,
@@ -978,11 +1003,20 @@
       });
     }
 
+    async function fetchTicketById(ticketId) {
+      const data = await api("/api/tickets");
+      const all = data.allTickets || data.tickets || [];
+      const found = all.find((item) => item.id === ticketId) || all[0];
+      if (!found) {
+        throw new Error(`Ticket ${ticketId} was not found.`);
+      }
+      return found;
+    }
+
     async function renderStaffTicketDetail(ticketId) {
-      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
-      const t = data.ticket;
+      const t = await fetchTicketById(ticketId);
       if (t.status === "Resolved") {
-        return renderStaffResolvedTicket(ticketId);
+        return renderStaffResolvedTicket(t.id);
       }
 
       const bodyHtml = `
@@ -1058,12 +1092,12 @@
         const msg = document.getElementById("staff-reply-input").value.trim();
         if (!msg) return;
         try {
-          await api(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
-            method: "POST",
-            body: JSON.stringify({ message: msg })
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ comment: msg })
           });
           state.banner = "Follow-up note posted.";
-          renderStaffTicketDetail(ticketId);
+          renderStaffTicketDetail(t.id);
         } catch (err) {
           setBanner(err.message, true);
         }
@@ -1071,8 +1105,7 @@
     }
 
     async function renderStaffResolvedTicket(ticketId) {
-      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
-      const t = data.ticket;
+      const t = await fetchTicketById(ticketId);
 
       const bodyHtml = `
         <div style="margin-bottom:0.65rem;font-size:0.82rem;">
@@ -1138,26 +1171,38 @@
 
       document.getElementById("back-staff-resolved")?.addEventListener("click", () => navigate("/staff/resolved"));
       document.getElementById("confirm-fix-btn")?.addEventListener("click", async () => {
-        await api(`/api/tickets/${encodeURIComponent(ticketId)}/feedback`, {
-          method: "POST",
-          body: JSON.stringify({ action: "confirm" })
-        });
-        state.banner = "Fix confirmed! Ticket marked Done.";
-        renderStaffResolvedTicket(ticketId);
+        try {
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ confirmedByReporter: true })
+          });
+          state.banner = "Fix confirmed! Ticket marked Done.";
+          renderStaffResolvedTicket(t.id);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
       });
       document.getElementById("reopen-ticket-btn")?.addEventListener("click", () => {
         state.reopenBoxOpen = !state.reopenBoxOpen;
-        renderStaffResolvedTicket(ticketId);
+        renderStaffResolvedTicket(t.id);
       });
       document.getElementById("submit-reopen-btn")?.addEventListener("click", async () => {
         const reason = document.getElementById("reopen-reason").value || "Reopened after testing.";
-        await api(`/api/tickets/${encodeURIComponent(ticketId)}/feedback`, {
-          method: "POST",
-          body: JSON.stringify({ action: "reopen", reason })
-        });
-        state.reopenBoxOpen = false;
-        state.banner = "Ticket reopened and sent back to the Developer queue.";
-        navigate(`/staff/ticket?id=${encodeURIComponent(ticketId)}`);
+        try {
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: "Open",
+              confirmedByReporter: false,
+              comment: reason
+            })
+          });
+          state.reopenBoxOpen = false;
+          state.banner = "Ticket reopened and sent back to the Developer queue.";
+          navigate(`/staff/ticket?id=${encodeURIComponent(t.id)}`);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
       });
     }
 
@@ -1166,14 +1211,32 @@
     // =========================================================
     async function renderDevQueue(mode = "queue") {
       state.view = mode;
+      const apiView = mode === "mytasks" ? "mine" : mode === "resolved" ? "resolved" : "all";
       const qs = new URLSearchParams({
-        view: mode,
+        view: apiView,
         search: state.search,
         severity: state.severity,
         assignee: mode === "mytasks" ? state.user.name : state.assignee
       });
       const data = await api(`/api/tickets?${qs.toString()}`);
-      const list = data.tickets || [];
+      const tickets = data.tickets || [];
+      const all = data.allTickets || tickets;
+
+      const list =
+        mode === "resolved"
+          ? tickets.filter((t) => t.status === "Resolved")
+          : tickets.filter((t) => t.status !== "Resolved");
+
+      const summary = {
+        openTickets: all.filter((t) => t.status !== "Resolved").length,
+        criticalActFirst: all.filter(
+          (t) => t.severity === "Critical" && t.status !== "Resolved"
+        ).length,
+        assignedToMe: all.filter((t) => t.assignedTo === state.user.name).length,
+        resolvedThisWeek: all.filter((t) => t.status === "Resolved").length,
+        ...(data.stats || {}),
+        ...(data.summary || {})
+      };
 
       const titleMap = {
         queue: "Priority queue",
@@ -1191,10 +1254,10 @@
         </div>
 
         <div class="kpi-row">
-          <div class="kpi-box"><div class="kpi-title">Open tickets</div><div class="kpi-value">${data.summary.openTickets}</div></div>
-          <div class="kpi-box"><div class="kpi-title">Critical / act first</div><div class="kpi-value danger">${data.summary.criticalActFirst}</div></div>
-          <div class="kpi-box"><div class="kpi-title">Assigned to me</div><div class="kpi-value">${data.summary.assignedToMe}</div></div>
-          <div class="kpi-box"><div class="kpi-title">Resolved this week</div><div class="kpi-value">${data.summary.resolvedThisWeek}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Open tickets</div><div class="kpi-value">${summary.openTickets ?? 0}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Critical / act first</div><div class="kpi-value danger">${summary.criticalActFirst ?? 0}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Assigned to me</div><div class="kpi-value">${summary.assignedToMe ?? 0}</div></div>
+          <div class="kpi-box"><div class="kpi-title">Resolved this week</div><div class="kpi-value">${summary.resolvedThisWeek ?? 0}</div></div>
         </div>
 
         <div class="rule-banner">
@@ -1296,7 +1359,10 @@
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-claim");
           try {
-            await api(`/api/tickets/${encodeURIComponent(id)}/claim`, { method: "POST" });
+            await api(`/api/tickets/${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              body: JSON.stringify({ action: "claim" })
+            });
             state.banner = `Claimed ${id} and moved status to In progress.`;
             navigate(`/dev/ticket?id=${encodeURIComponent(id)}`);
           } catch (err) {
@@ -1307,8 +1373,7 @@
     }
 
     async function renderDevTicketDetail(ticketId) {
-      const data = await api(`/api/tickets/${encodeURIComponent(ticketId)}`);
-      const t = data.ticket;
+      const t = await fetchTicketById(ticketId);
 
       const bodyHtml = !state.resolveMode ? `
         <div style="margin-bottom:0.65rem;font-size:0.82rem;">
@@ -1464,21 +1529,28 @@
 
       document.getElementById("back-dev-queue")?.addEventListener("click", () => navigate("/dev/queue"));
       document.getElementById("detail-claim-btn")?.addEventListener("click", async () => {
-        await api(`/api/tickets/${encodeURIComponent(ticketId)}/claim`, { method: "POST" });
-        state.banner = `Claimed ${ticketId}.`;
-        renderDevTicketDetail(ticketId);
+        try {
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ action: "claim" })
+          });
+          state.banner = `Claimed ${t.id}.`;
+          renderDevTicketDetail(t.id);
+        } catch (err) {
+          setBanner(err.message, true);
+        }
       });
       document.getElementById("open-resolve-btn")?.addEventListener("click", () => {
         state.resolveMode = true;
-        renderDevTicketDetail(ticketId);
+        renderDevTicketDetail(t.id);
       });
       document.getElementById("cancel-resolve-btn")?.addEventListener("click", () => {
         state.resolveMode = false;
-        renderDevTicketDetail(ticketId);
+        renderDevTicketDetail(t.id);
       });
       document.getElementById("cancel-resolve-link")?.addEventListener("click", () => {
         state.resolveMode = false;
-        renderDevTicketDetail(ticketId);
+        renderDevTicketDetail(t.id);
       });
 
       document.getElementById("activity-form")?.addEventListener("submit", async (e) => {
@@ -1486,12 +1558,12 @@
         const msg = document.getElementById("activity-input").value.trim();
         if (!msg) return;
         try {
-          await api(`/api/tickets/${encodeURIComponent(ticketId)}/updates`, {
-            method: "POST",
-            body: JSON.stringify({ message: msg })
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ comment: msg })
           });
           state.banner = "Investigation update posted.";
-          renderDevTicketDetail(ticketId);
+          renderDevTicketDetail(t.id);
         } catch (err) {
           setBanner(err.message, true);
         }
@@ -1500,9 +1572,10 @@
       document.getElementById("resolve-form")?.addEventListener("submit", async (e) => {
         e.preventDefault();
         try {
-          await api(`/api/tickets/${encodeURIComponent(ticketId)}/resolve`, {
-            method: "POST",
+          await api(`/api/tickets/${encodeURIComponent(t.id)}`, {
+            method: "PATCH",
             body: JSON.stringify({
+              action: "resolve",
               resolutionSummary: document.getElementById("res-sum").value,
               howVerified: document.getElementById("res-ver").value,
               releaseVersion: document.getElementById("res-rel").value,
@@ -1510,7 +1583,7 @@
             })
           });
           state.resolveMode = false;
-          state.banner = `Ticket ${ticketId} marked as Resolved and sent to Staff for confirmation.`;
+          state.banner = `Ticket ${t.id} marked as Resolved and sent to Staff for confirmation.`;
           navigate("/dev/resolved");
         } catch (err) {
           setBanner(err.message, true);
@@ -1524,7 +1597,7 @@
     async function render() {
       const pathName = window.location.pathname;
       const params = new URLSearchParams(window.location.search);
-      const id = params.get("id") || "AQ-1048";
+      const id = params.get("id") || "";
 
       if (pathName === "/register") return renderAuth("register");
       if (pathName === "/login" || pathName === "/") return renderAuth("login");
@@ -1544,17 +1617,30 @@
         return navigate("/dev/queue");
       }
 
-      if (isDev()) {
-        if (pathName === "/dev/my-tasks") return renderDevQueue("mytasks");
-        if (pathName === "/dev/resolved") return renderDevQueue("resolved");
-        if (pathName === "/dev/ticket") return renderDevTicketDetail(id);
-        return renderDevQueue("queue");
-      } else {
-        if (pathName === "/staff/report") return renderStaffReportForm();
-        if (pathName === "/staff/resolved") return renderStaffDashboard("staff_resolved");
-        if (pathName === "/staff/ticket") return renderStaffTicketDetail(id);
-        if (pathName === "/staff/resolved-ticket") return renderStaffResolvedTicket(id);
-        return renderStaffDashboard("staff_open");
+      try {
+        if (isDev()) {
+          if (pathName === "/dev/my-tasks") return await renderDevQueue("mytasks");
+          if (pathName === "/dev/resolved") return await renderDevQueue("resolved");
+          if (pathName === "/dev/ticket") return await renderDevTicketDetail(id);
+          return await renderDevQueue("queue");
+        } else {
+          if (pathName === "/staff/report") return await renderStaffReportForm();
+          if (pathName === "/staff/resolved") return await renderStaffDashboard("staff_resolved");
+          if (pathName === "/staff/ticket") return await renderStaffTicketDetail(id);
+          if (pathName === "/staff/resolved-ticket") return await renderStaffResolvedTicket(id);
+          return await renderStaffDashboard("staff_open");
+        }
+      } catch (err) {
+        const msg = String(err.message || "");
+        if (msg.toLowerCase().includes("session") || msg.includes("401")) {
+          state.token = "";
+          state.user = null;
+          localStorage.removeItem("aqwise_token");
+          localStorage.removeItem("aqwise_user");
+          state.banner = "Session expired. Please sign in again.";
+          return renderAuth("login");
+        }
+        setBanner(msg || "Unable to load view.", true);
       }
     }
 
@@ -1562,3 +1648,5 @@
   </script>
 </body>
 </html>
+
+```
