@@ -1,13 +1,17 @@
-const path = require("path");
-const fs = require("fs");
-const express = require("express");
-const { createClient } = require("@supabase/supabase-js");
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
+import express from "express";
+import { createClient } from "@supabase/supabase-js";
 
 try {
-  require("dotenv").config();
+  await import("dotenv/config");
 } catch (_) {
   // dotenv is optional if environment variables are injected directly (e.g., Render)
 }
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -238,7 +242,9 @@ async function uploadAttachmentToSupabase({
 }) {
   if (isValidUrl(attachmentUrl)) {
     const cleanName = sanitizeFilename(
-      attachmentName || path.basename(new URL(attachmentUrl).pathname) || "attachment.jpeg"
+      attachmentName ||
+        path.basename(new URL(attachmentUrl).pathname) ||
+        "attachment.jpeg"
     );
     return {
       attachmentName: cleanName,
@@ -260,7 +266,9 @@ async function uploadAttachmentToSupabase({
       const buffer = Buffer.from(base64Body, "base64");
       const ext = mimeToExt(mime);
       const rawBase = sanitizeFilename(
-        attachmentName ? attachmentName.replace(/\.[^.]+$/, "") : `ticket_${Date.now()}`
+        attachmentName
+          ? attachmentName.replace(/\.[^.]+$/, "")
+          : `ticket_${Date.now()}`
       );
       const fileName = `${Date.now()}_${rawBase}${ext}`;
 
@@ -582,7 +590,7 @@ app.delete("/api/areas/:id", requireAuth, async (req, res) => {
 
 // ---------- Tickets Routes ----------
 
-app.get("/api/tickets", requireAuth, async (req, res) => {
+app.get("/api/tickets", requireAuth, async (_req, res) => {
   try {
     const { data, error } = await supabaseAdmin
       .from("tickets")
@@ -811,7 +819,7 @@ app.patch("/api/tickets/:id", requireAuth, async (req, res) => {
 });
 
 // Fallback SPA / index.html serving if present
-app.get("*", (req, res) => {
+app.get("/{*splat}", (req, res) => {
   if (req.path.startsWith("/api/")) {
     return res.status(404).json({ error: "API route not found." });
   }
