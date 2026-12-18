@@ -340,15 +340,15 @@ app.post("/api/auth/register", async (req, res) => {
       return res.status(400).json({ error: error.message });
     }
 
-    let session = data.session;
+    const session = data.session || null;
+
     if (!session) {
-      const signInRes = await supabaseAuthClient.auth.signInWithPassword({
-        email: cleanEmail,
-        password: cleanPassword,
+      return res.status(201).json({
+        token: null,
+        user: null,
+        requiresEmailConfirmation: true,
+        message: "Account created. Check your email to confirm before logging in.",
       });
-      if (!signInRes.error) {
-        session = signInRes.data.session;
-      }
     }
 
     const profile = data.user
@@ -356,72 +356,19 @@ app.post("/api/auth/register", async (req, res) => {
       : { name: cleanName, email: cleanEmail, role: cleanRole };
 
     return res.status(201).json({
-      token: session ? session.access_token : null,
+      token: session.access_token,
       user: {
         id: data.user ? data.user.id : null,
         name: profile.name,
         email: profile.email,
         role: profile.role,
       },
-      requiresEmailConfirmation: !session,
+      requiresEmailConfirmation: false,
     });
   } catch (err) {
     console.error("Register error:", err);
     return res.status(500).json({ error: "Failed to register account." });
   }
-});
-
-app.post("/api/auth/login", async (req, res) => {
-  try {
-    const { email, password } = req.body || {};
-    const cleanEmail = String(email || "").trim().toLowerCase();
-    const cleanPassword = String(password || "");
-
-    if (!cleanEmail || !cleanPassword) {
-      return res
-        .status(400)
-        .json({ error: "Email and password are required." });
-    }
-
-    const { data, error } = await supabaseAuthClient.auth.signInWithPassword({
-      email: cleanEmail,
-      password: cleanPassword,
-    });
-
-    if (error || !data.user || !data.session) {
-      return res
-        .status(401)
-        .json({ error: (error && error.message) || "Invalid credentials." });
-    }
-
-    const profile = await getOrCreateProfile(data.user);
-
-    return res.json({
-      token: data.session.access_token,
-      user: {
-        id: data.user.id,
-        name: profile.name,
-        email: profile.email,
-        role: profile.role,
-      },
-    });
-  } catch (err) {
-    console.error("Login error:", err);
-    return res.status(500).json({ error: "Failed to sign in." });
-  }
-});
-
-app.get("/api/auth/me", requireAuth, (req, res) => {
-  return res.json({ user: req.user });
-});
-
-app.post("/api/auth/logout", requireAuth, async (req, res) => {
-  try {
-    await supabaseAdmin.auth.admin.signOut(req.user.token);
-  } catch (_) {
-    // Client clears local token regardless
-  }
-  return res.json({ ok: true });
 });
 
 // ---------- Catalog Routes (Products & Areas) ----------
