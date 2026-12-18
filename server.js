@@ -371,6 +371,50 @@ app.post("/api/auth/register", async (req, res) => {
   }
 });
 
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanPassword = String(password || "");
+
+    if (!cleanEmail || !cleanPassword) {
+      return res
+        .status(400)
+        .json({ error: "Email and password are required." });
+    }
+
+    const { data, error } = await supabaseAuthClient.auth.signInWithPassword({
+      email: cleanEmail,
+      password: cleanPassword,
+    });
+
+    if (error || !data?.session || !data?.user) {
+      return res
+        .status(401)
+        .json({ error: error?.message || "Invalid email or password." });
+    }
+
+    const profile = await getOrCreateProfile(data.user);
+
+    return res.json({
+      token: data.session.access_token,
+      user: {
+        id: data.user.id,
+        name: profile.name,
+        email: profile.email,
+        role: profile.role === "Developer" ? "Developer" : "Staff",
+      },
+    });
+  } catch (err) {
+    console.error("Login error:", err);
+    return res.status(500).json({ error: "Failed to log in." });
+  }
+});
+
+app.post("/api/auth/logout", async (_req, res) => {
+  return res.json({ ok: true });
+});
+
 // ---------- Catalog Routes (Products & Areas) ----------
 
 app.get("/api/catalog", requireAuth, async (_req, res) => {
