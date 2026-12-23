@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -470,16 +469,6 @@
                 </button>
               </form>
 
-              <div style="margin-top:1.15rem;padding-top:0.9rem;border-top:1px solid #e2e8f0;">
-                <div style="font-size:0.74rem;color:#64748b;margin-bottom:0.5rem;text-align:center;">
-                  Quick demo login (password: <code>aqwise123</code>):
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
-                  <button type="button" class="btn btn-outline" id="quick-staff-btn">Staff: Maya Chen</button>
-                  <button type="button" class="btn btn-outline" id="quick-dev-btn">Dev: Alex Morgan</button>
-                </div>
-              </div>
-
               <p style="font-size:0.78rem;color:#64748b;margin-top:0.9rem;text-align:center;">
                 ${isRegister
                   ? 'Already have an account? <a data-nav="/login">Log in</a>'
@@ -493,18 +482,6 @@
       state.banner = "";
       document.querySelectorAll("[data-nav]").forEach((el) => {
         el.addEventListener("click", () => navigate(el.getAttribute("data-nav")));
-      });
-
-      document.getElementById("quick-staff-btn")?.addEventListener("click", () => {
-        document.getElementById("f-email").value = "maya@aqwise.com";
-        document.getElementById("f-pass").value = "aqwise123";
-        document.getElementById("auth-form").requestSubmit();
-      });
-
-      document.getElementById("quick-dev-btn")?.addEventListener("click", () => {
-        document.getElementById("f-email").value = "alex@aqwise.com";
-        document.getElementById("f-pass").value = "aqwise123";
-        document.getElementById("auth-form").requestSubmit();
       });
 
       document.getElementById("auth-form").addEventListener("submit", async (e) => {
@@ -1648,4 +1625,4 @@
   </script>
 </body>
 </html>
-```
+```[cite: 13]
